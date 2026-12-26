@@ -227,9 +227,11 @@ def _parse_relative_pub_dt(text: str, now_utc: datetime) -> datetime | None:
     s = (text or "").strip().lower()
     if not s or "premier" in s or "waiting" in s or "首播" in s or "等待" in s:
         return None
+    if "ago" not in s and "前" not in s:
+        return None
     s = s.replace("streamed", "").replace("ago", "").replace("前", "").strip()
     m = re.search(
-        r"(\d+)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mos?|mo|years?|yrs?|y|秒|分鐘|分|小時|天|週|周|個月|个月|年)",
+        r"(\d+)\s*(months?|mos?|mo|weeks?|wks?|w|days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s|years?|yrs?|y|秒|分鐘|分|小時|天|週|周|個月|个月|年)(?:\b|$)",
         s,
     )
     if not m:
