@@ -12,7 +12,21 @@
       "teaser",
       "live stream",
       "直播精華",
-      "限時優惠"
+      "限時優惠",
+      "康熙",
+      "韓團",
+      "kpop",
+      "k-pop",
+      "綜藝",
+      "八卦",
+      "演藝圈",
+      "明星",
+      "偶像",
+      "戀愛",
+      "愛情",
+      "陪我走一段",
+      "年菜",
+      "團購"
     ],
     "preferred_transcript_langs": [
       "zh-Hant",
@@ -76,12 +90,12 @@
       "why": "美股科技巨頭與商業模式深度評論"
     },
     {
-      "name": "啾啾鞋",
-      "handle": "@chuchushoeTW",
-      "channel_id": "UCIF_gt4BfsWyM_2GOcKXyEQ",
+      "name": "Vox",
+      "handle": "@Vox",
+      "channel_id": "UCLXo7UDZvByw2ixzpQCufnA",
       "category": "輕鬆有趣長知識",
-      "lang": "zh",
-      "why": "輕鬆好笑的冷知識、科學趣聞與好書拆解，調劑學習節奏"
+      "lang": "en",
+      "why": "設計、文化、建築、歷史與生活背後的有趣迷你紀錄片，零綜藝八卦"
     },
     {
       "name": "Mark Rober",
