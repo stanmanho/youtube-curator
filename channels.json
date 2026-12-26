@@ -2,6 +2,7 @@
   "settings": {
     "default_days": 7,
     "max_per_channel": 3,
+    "max_display_videos": 15,
     "github_repo": "stanmanho/youtube-curator",
     "skip_shorts": true,
     "exclude_title_keywords": [
@@ -26,7 +27,19 @@
       "愛情",
       "陪我走一段",
       "年菜",
-      "團購"
+      "團購",
+      "公益",
+      "基金會",
+      "慈善",
+      "募款",
+      "捐款",
+      "社區關懷",
+      "弱勢",
+      "netflix",
+      "實境節目",
+      "新節目",
+      "影集",
+      "戲劇"
     ],
     "preferred_transcript_langs": [
       "zh-Hant",
@@ -200,6 +213,30 @@
       "category": "時事深度分析",
       "lang": "zh",
       "why": "國際時事脈絡整理與多角度深度對談"
+    },
+    {
+      "name": "Einzelgänger",
+      "handle": "@Einzelganger",
+      "channel_id": "UCybBViio_TH_uiFFDJuz5tg",
+      "category": "個人修行",
+      "lang": "en",
+      "why": "道家、佛學、斯多葛與內在平靜的極簡哲學實修，零雞湯、零推銷"
+    },
+    {
+      "name": "楊定一‧全部生命系列",
+      "handle": "@totality-of-life",
+      "channel_id": "UCEFnjJl7BoLtAbzpX_ELL-g",
+      "category": "個人修行",
+      "lang": "zh",
+      "why": "醫學與生物物理博士出身，結合呼吸、靜坐與身心覺察的理性實修"
+    },
+    {
+      "name": "Daily Stoic",
+      "handle": "@DailyStoic",
+      "channel_id": "UCkUaT0T03TJvafYkfATM2Ag",
+      "category": "個人修行",
+      "lang": "en",
+      "why": "斯多葛日常心性修煉與情緒節制（純實修筆記，周邊業配自動過濾）"
     }
   ]
 }

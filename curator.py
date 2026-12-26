@@ -363,7 +363,10 @@ def load_digest() -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
 def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     ensure_dirs()
     cfg = load_config()
-    github_repo = cfg.get("settings", {}).get("github_repo", "stanmanho/youtube-curator")
+    settings = cfg.get("settings", {})
+    github_repo = settings.get("github_repo", "stanmanho/youtube-curator")
+    max_display = int(settings.get("max_display_videos", 15))
+    exclude_kw = [k.lower() for k in settings.get("exclude_title_keywords", [])]
 
     if videos is None:
         if LATEST_VIDEOS_FILE.exists():
@@ -372,16 +375,38 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
             videos = []
 
     digest_map, digest_meta = load_digest()
+    excluded_ids = set(digest_meta.get("excluded_ids", []))
 
     merged = []
     for v in videos:
+        vid = v["video_id"]
+        if vid in excluded_ids:
+            continue
+        title_lower = (v.get("title") or "").lower()
+        if any(kw in title_lower for kw in exclude_kw):
+            continue
         item = dict(v)
         item.pop("transcript", None)
-        ai = digest_map.get(v["video_id"])
+        ai = digest_map.get(vid)
         if ai:
+            verdict = ai.get("verdict") or ""
+            if ai.get("exclude") or any(w in verdict for w in ("剔除", "不收", "排除")):
+                continue
             item["ai"] = ai
         merged.append(item)
 
+    # 先按發布時間由新到舊（同日依評分）截斷只留最新 max_display（預設 15）支，絕不累積進度壓力
+    merged.sort(
+        key=lambda x: (
+            x.get("published", ""),
+            x.get("ai", {}).get("score", 0),
+        ),
+        reverse=True,
+    )
+    if max_display > 0 and len(merged) > max_display:
+        merged = merged[:max_display]
+
+    # 留下的最新精選再依「高分優先、同分最新」排序，打開最上面就是最精華
     merged.sort(
         key=lambda x: (
             x.get("ai", {}).get("score", 0),
@@ -395,7 +420,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     window_label = digest_meta.get("window", "過去 7 天")
     editor_note = digest_meta.get(
         "editor_note",
-        "零演算法推薦、零 Shorts、零焦慮口水新聞。打開這頁先看 1 分鐘台灣天氣與美股要聞，再滑完本週精選深度筆記。",
+        "零演算法推薦、零 Shorts、零焦慮口水新聞。最多只留最新 15 支精選筆記，不積壓、無追進度壓力。",
     )
     briefing = digest_meta.get("briefing", {})
     academy = digest_meta.get("academy", {})
@@ -890,7 +915,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       <div class="head-top">
         <div>
           <h1>☀️ 我的每日晨報與 YouTube 精選</h1>
-          <p class="sub">範圍：{html.escape(window_label)} ｜ 更新：{html.escape(updated_at)} ｜ 精選影片 <span id="count">0</span> 支</p>
+          <p class="sub">範圍：{html.escape(window_label)}（最多保留最新 {max_display} 支，不積壓進度） ｜ 更新：{html.escape(updated_at)} ｜ 精選影片 <span id="count">0</span> 支</p>
         </div>
         <div class="head-actions">
           <button class="refresh-btn" id="refreshBtn" onclick="triggerRefresh()">🔄 重新整理過去 7 天</button>
@@ -904,7 +929,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     <section class="briefing-section" id="briefingSection"></section>
     <section class="academy-section" id="academySection"></section>
 
-    <div class="block-title">🎬 過去 7 天精選影片深度筆記（中＋英）</div>
+    <div class="block-title">🎬 最新精選影片深度筆記（中＋英・最多保留最新 {max_display} 支，一天輕鬆看完無壓力）</div>
     <div class="controls" id="catControls"></div>
     <div class="controls-row2" id="filterControls"></div>
     <div class="grid" id="grid"></div>
