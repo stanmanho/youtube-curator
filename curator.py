@@ -145,6 +145,13 @@ def merge_evergreen_pool(
             continue
         slim = {k: val for k, val in v.items() if k != "transcript"}
         slim["track"] = "evergreen"
+        if vid in by_id:
+            prev = by_id[vid]
+            if not slim.get("description") and prev.get("description"):
+                slim["description"] = prev["description"]
+            if prev.get("published_date") and not slim.get("description"):
+                slim["published"] = prev.get("published", slim.get("published", ""))
+                slim["published_date"] = prev["published_date"]
         by_id[vid] = slim
 
     cleaned: list[dict[str, Any]] = []
@@ -216,6 +223,173 @@ def resolve_channel_id(handle_or_url: str) -> tuple[str | None, str | None]:
     return channel_id, title
 
 
+def _parse_relative_pub_dt(text: str, now_utc: datetime) -> datetime | None:
+    s = (text or "").strip().lower()
+    if not s or "premier" in s or "waiting" in s or "首播" in s or "等待" in s:
+        return None
+    s = s.replace("streamed", "").replace("ago", "").replace("前", "").strip()
+    m = re.search(
+        r"(\d+)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mos?|mo|years?|yrs?|y|秒|分鐘|分|小時|天|週|周|個月|个月|年)",
+        s,
+    )
+    if not m:
+        return None
+    n = int(m.group(1))
+    u = m.group(2)
+    if u in ("s", "sec", "secs", "second", "seconds", "秒"):
+        delta = timedelta(seconds=n)
+    elif u in ("m", "min", "mins", "minute", "minutes", "分", "分鐘"):
+        delta = timedelta(minutes=n)
+    elif u in ("h", "hr", "hrs", "hour", "hours", "小時"):
+        delta = timedelta(hours=n)
+    elif u in ("d", "day", "days", "天"):
+        delta = timedelta(days=n)
+    elif u in ("w", "wk", "wks", "week", "weeks", "週", "周"):
+        delta = timedelta(weeks=n)
+    elif u in ("mo", "mos", "month", "months", "個月", "个月"):
+        delta = timedelta(days=n * 30)
+    elif u in ("y", "yr", "yrs", "year", "years", "年"):
+        delta = timedelta(days=n * 365)
+    else:
+        return None
+    return now_utc - delta
+
+
+def _parse_views_text(text: str) -> int:
+    s = (text or "").replace("views", "").replace("次觀看", "").replace(",", "").strip().upper()
+    m = re.match(r"([\d.]+)\s*([KMB萬万億亿]?)", s)
+    if not m:
+        return 0
+    val = float(m.group(1))
+    mult = {
+        "": 1,
+        "K": 1_000,
+        "M": 1_000_000,
+        "B": 1_000_000_000,
+        "萬": 10_000,
+        "万": 10_000,
+        "億": 100_000_000,
+        "亿": 100_000_000,
+    }.get(m.group(2), 1)
+    return int(val * mult)
+
+
+def fetch_channel_page_fallback(
+    channel: dict[str, Any],
+    since_dt: datetime,
+    max_items: int,
+    exclude_keywords: list[str],
+) -> tuple[str, list[dict[str, Any]], str | None]:
+    name = channel.get("name", channel.get("handle", "Unknown"))
+    handle = (channel.get("handle") or "").strip()
+    cid = (channel.get("channel_id") or "").strip()
+    url = f"https://www.youtube.com/{handle}/videos" if handle else f"https://www.youtube.com/channel/{cid}/videos"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept-Language": "en-US,en;q=0.9",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=18) as resp:
+            page_html = resp.read().decode("utf-8", errors="ignore")
+    except Exception as e:
+        return name, [], f"頻道頁備援讀取失敗: {e}"
+
+    m = re.search(r"var ytInitialData = (\{.*?\});</script>", page_html)
+    if not m:
+        return name, [], "頻道頁備援解析失敗: 找不到 ytInitialData"
+    try:
+        data = json.loads(m.group(1))
+    except Exception as e:
+        return name, [], f"頻道頁備援 JSON 解析失敗: {e}"
+
+    raw_items: list[tuple[str, str, list[str]]] = []
+
+    def walk(o: Any) -> None:
+        if isinstance(o, dict):
+            if "lockupViewModel" in o:
+                lvm = o["lockupViewModel"]
+                vid = lvm.get("contentId")
+                meta = lvm.get("metadata", {}).get("lockupMetadataViewModel", {})
+                title = meta.get("title", {}).get("content", "")
+                rows = meta.get("metadata", {}).get("contentMetadataViewModel", {}).get("metadataRows", [])
+                parts = [
+                    mp.get("text", {}).get("content")
+                    for r in rows
+                    for mp in r.get("metadataParts", [])
+                    if mp.get("text", {}).get("content")
+                ]
+                if vid and title and len(vid) == 11:
+                    raw_items.append((vid, title, parts))
+            elif "videoRenderer" in o:
+                vr = o["videoRenderer"]
+                vid = vr.get("videoId")
+                title = "".join(r.get("text", "") for r in vr.get("title", {}).get("runs", []))
+                pub = vr.get("publishedTimeText", {}).get("simpleText", "")
+                vc = vr.get("viewCountText", {}).get("simpleText", "")
+                if vid and title and len(vid) == 11:
+                    raw_items.append((vid, title, [vc, pub]))
+            else:
+                for val in o.values():
+                    walk(val)
+        elif isinstance(o, list):
+            for x in o:
+                walk(x)
+
+    walk(data)
+    now_utc = datetime.now(timezone.utc)
+    lower_excludes = [kw.lower() for kw in exclude_keywords]
+    videos: list[dict[str, Any]] = []
+    seen_local: set[str] = set()
+
+    for vid, title, parts in raw_items:
+        if vid in seen_local:
+            continue
+        seen_local.add(vid)
+        if any(kw in title.lower() for kw in lower_excludes):
+            continue
+        if any(("premier" in p.lower() or "waiting" in p.lower()) for p in parts):
+            continue
+
+        pub_dt = None
+        views = 0
+        for p in parts:
+            if pub_dt is None:
+                cand = _parse_relative_pub_dt(p, now_utc)
+                if cand is not None:
+                    pub_dt = cand
+                    continue
+            if views == 0 and re.search(r"\d", p):
+                views = _parse_views_text(p)
+
+        if pub_dt is None or pub_dt < since_dt:
+            continue
+
+        videos.append(
+            {
+                "video_id": vid,
+                "title": title,
+                "url": f"https://www.youtube.com/watch?v={vid}",
+                "published": pub_dt.isoformat(),
+                "published_date": pub_dt.astimezone().strftime("%Y-%m-%d"),
+                "channel": name,
+                "handle": handle,
+                "category": channel.get("category", "未分類"),
+                "track": channel.get("track", "evergreen"),
+                "lang": channel.get("lang", ""),
+                "views": views,
+                "thumbnail": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                "description": "",
+            }
+        )
+        if len(videos) >= max_items:
+            break
+
+    return name, videos, None
+
+
 def fetch_channel_rss(
     channel: dict[str, Any],
     since_dt: datetime,
@@ -231,13 +405,13 @@ def fetch_channel_rss(
     rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}"
     try:
         xml_text = http_get(rss_url, timeout=15)
-    except Exception as e:
-        return name, [], f"RSS 讀取失敗: {e}"
+    except Exception:
+        return fetch_channel_page_fallback(channel, since_dt, max_items, exclude_keywords)
 
     try:
         root = ET.fromstring(xml_text)
-    except ET.ParseError as e:
-        return name, [], f"RSS XML 解析失敗: {e}"
+    except ET.ParseError:
+        return fetch_channel_page_fallback(channel, since_dt, max_items, exclude_keywords)
 
     videos: list[dict[str, Any]] = []
     lower_excludes = [kw.lower() for kw in exclude_keywords]
