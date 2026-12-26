@@ -395,11 +395,13 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     window_label = digest_meta.get("window", "過去 7 天")
     editor_note = digest_meta.get(
         "editor_note",
-        "零演算法推薦、零 Shorts。每支影片都整理成看完就不用點原片的完整深度筆記，真正想聽原音或看圖表再點進去。",
+        "零演算法推薦、零 Shorts、零焦慮口水新聞。打開這頁先看 1 分鐘台灣天氣與美股要聞，再滑完本週精選深度筆記。",
     )
+    briefing = digest_meta.get("briefing", {})
 
     data_json = json.dumps(merged, ensure_ascii=False)
     cats_json = json.dumps(categories, ensure_ascii=False)
+    briefing_json = json.dumps(briefing, ensure_ascii=False)
     actions_url = f"https://github.com/{github_repo}/actions/workflows/refresh.yml"
 
     page_html = f"""<!DOCTYPE html>
@@ -408,22 +410,30 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="YT 精選筆記" />
-  <title>私人 YouTube 精選筆記｜看完摘要就不用滑廢片</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="我的每日晨報" />
+  <title>我的每日晨報與 YouTube 精選筆記</title>
   <style>
     :root {{
-      --bg: #0c0f14;
-      --surface: #151a23;
-      --surface-2: #1c2330;
-      --border: #283142;
-      --text: #eef2f7;
-      --text-soft: #cbd5e1;
-      --muted: #8b98ad;
-      --accent: #60a5fa;
-      --must: #22c55e;
-      --summary: #f59e0b;
+      --bg: #f8f6f2;
+      --surface: #ffffff;
+      --surface-soft: #f4f1ea;
+      --border: #e5e0d8;
+      --border-strong: #d4cdc2;
+      --text: #1f2937;
+      --text-soft: #475569;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --must: #15803d;
+      --must-bg: #f0fdf4;
+      --must-border: #bbf7d0;
+      --summary: #b45309;
+      --summary-bg: #fffbeb;
+      --summary-border: #fde68a;
       --skip: #64748b;
+      --skip-bg: #f1f5f9;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.04);
     }}
     * {{ box-sizing: border-box; }}
     body {{
@@ -431,15 +441,18 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.7;
-      padding: 20px 14px 80px;
+      line-height: 1.72;
+      padding: 22px 14px 80px;
       -webkit-font-smoothing: antialiased;
     }}
-    .wrap {{ max-width: 880px; margin: 0 auto; }}
+    .wrap {{ max-width: 900px; margin: 0 auto; }}
     header {{
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 16px;
-      margin-bottom: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 20px 18px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
     }}
     .head-top {{
       display: flex;
@@ -448,8 +461,8 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       gap: 12px;
       flex-wrap: wrap;
     }}
-    h1 {{ margin: 0 0 4px; font-size: 22px; letter-spacing: 0.2px; }}
-    .sub {{ color: var(--muted); font-size: 13px; margin: 0; }}
+    h1 {{ margin: 0 0 4px; font-size: 23px; letter-spacing: 0.2px; color: #0f172a; }}
+    .sub {{ color: var(--muted); font-size: 13.5px; margin: 0; }}
     .head-actions {{
       display: flex;
       gap: 8px;
@@ -457,51 +470,127 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       flex-wrap: wrap;
     }}
     .refresh-btn {{
-      background: linear-gradient(135deg, #2563eb, #3b82f6);
-      color: #fff;
+      background: #2563eb;
+      color: #ffffff;
       border: none;
-      padding: 9px 14px;
+      padding: 9px 15px;
       border-radius: 10px;
       font-size: 13.5px;
-      font-weight: 650;
+      font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      box-shadow: 0 2px 10px rgba(37,99,235,0.3);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
     }}
-    .refresh-btn:hover {{ filter: brightness(1.08); }}
+    .refresh-btn:hover {{ background: #1d4ed8; }}
     .refresh-btn:disabled {{ opacity: 0.6; cursor: wait; }}
     .icon-btn {{
-      background: var(--surface);
-      color: var(--text-soft);
+      background: var(--surface-soft);
+      color: var(--text);
       border: 1px solid var(--border);
-      padding: 8px 11px;
+      padding: 8px 12px;
       border-radius: 10px;
       font-size: 13px;
+      font-weight: 500;
       cursor: pointer;
     }}
-    .icon-btn:hover {{ border-color: var(--accent); color: #fff; }}
+    .icon-btn:hover {{ border-color: var(--accent); color: var(--accent); }}
     .status-bar {{
       display: none;
-      margin-top: 10px;
-      padding: 10px 13px;
-      border-radius: 8px;
-      font-size: 13px;
-      background: #132033;
-      border: 1px solid #264268;
-      color: #bfdbfe;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
     }}
     .status-bar.show {{ display: block; }}
     .editor-note {{
-      margin-top: 12px;
-      padding: 12px 14px;
-      background: #121822;
-      border-left: 3px solid var(--accent);
+      margin-top: 13px;
+      padding: 11px 14px;
+      background: #fafaf9;
+      border-left: 3.5px solid var(--accent);
       border-radius: 8px;
       font-size: 14px;
       color: var(--text-soft);
     }}
+
+    /* 今日晨報四格區 */
+    .briefing-section {{
+      margin-bottom: 26px;
+    }}
+    .block-title {{
+      font-size: 16px;
+      font-weight: 750;
+      color: #0f172a;
+      margin: 0 0 12px 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }}
+    .briefing-grid {{
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }}
+    .brief-card {{
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 17px;
+      box-shadow: var(--shadow);
+    }}
+    .brief-card.weather {{ border-top: 3.5px solid #0ea5e9; }}
+    .brief-card.us-market {{ border-top: 3.5px solid #16a34a; }}
+    .brief-card.tw-news {{ border-top: 3.5px solid #2563eb; }}
+    .brief-card.fun {{ border-top: 3.5px solid #f59e0b; background: #fffdf7; }}
+    .brief-card h2 {{
+      margin: 0 0 10px;
+      font-size: 15.5px;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }}
+    .weather-summary {{
+      font-size: 14px;
+      font-weight: 600;
+      color: #0369a1;
+      background: #f0f9ff;
+      padding: 8px 11px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }}
+    .brief-list {{
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }}
+    .brief-list li {{
+      font-size: 14px;
+      color: var(--text);
+      padding-left: 11px;
+      border-left: 2.5px solid #e2e8f0;
+    }}
+    .brief-list li strong {{
+      color: #0f172a;
+      display: block;
+      margin-bottom: 1px;
+    }}
+    .brief-tag {{
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 4px;
+    }}
+
+    /* 篩選與影片卡片 */
     .controls {{
       display: flex;
       flex-wrap: wrap;
@@ -513,31 +602,36 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       align-items: center;
     }}
     .pill {{
       background: var(--surface);
-      color: var(--muted);
+      color: var(--text-soft);
       border: 1px solid var(--border);
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 999px;
       font-size: 13px;
+      font-weight: 500;
       cursor: pointer;
       transition: all 0.15s;
     }}
-    .pill:hover {{ border-color: var(--accent); color: var(--text); }}
-    .pill.active {{ background: var(--accent); color: #07111e; border-color: var(--accent); font-weight: 650; }}
-    .pill.must-active {{ background: var(--must); color: #052010; border-color: var(--must); font-weight: 650; }}
+    .pill:hover {{ border-color: var(--accent); color: var(--accent); }}
+    .pill.active {{ background: #1e293b; color: #ffffff; border-color: #1e293b; font-weight: 600; }}
+    .pill.must-active {{ background: var(--must); color: #ffffff; border-color: var(--must); font-weight: 600; }}
     .grid {{ display: flex; flex-direction: column; gap: 16px; }}
     .card {{
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 18px 16px;
+      border-radius: 15px;
+      padding: 18px 20px 16px;
+      box-shadow: var(--shadow);
       transition: border-color 0.15s, opacity 0.2s;
     }}
-    .card.must-card {{ border-color: rgba(34,197,94,0.38); }}
+    .card.must-card {{
+      border: 1.5px solid #86efac;
+      box-shadow: 0 2px 12px rgba(22, 163, 74, 0.08);
+    }}
     .card.done {{ opacity: 0.45; }}
     .top-row {{
       display: flex;
@@ -555,70 +649,70 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       font-size: 12px;
       font-weight: 650;
     }}
-    .badge-cat {{ background: #222b3b; color: #cbd5e1; }}
-    .badge-lang {{ background: #1e293b; color: #93c5fd; }}
-    .badge-must {{ background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }}
-    .badge-summary {{ background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }}
-    .badge-skip {{ background: rgba(100,116,139,0.2); color: #94a3b8; }}
-    .score {{ color: #fde047; font-weight: 600; letter-spacing: 1px; }}
+    .badge-cat {{ background: var(--surface-soft); color: #334155; }}
+    .badge-lang {{ background: #eff6ff; color: #1d4ed8; }}
+    .badge-must {{ background: var(--must-bg); color: var(--must); border: 1px solid var(--must-border); }}
+    .badge-summary {{ background: var(--summary-bg); color: var(--summary); border: 1px solid var(--summary-border); }}
+    .badge-skip {{ background: var(--skip-bg); color: var(--skip); }}
+    .score {{ color: #d97706; font-weight: 700; letter-spacing: 1px; }}
     .title {{
       font-size: 18.5px;
-      font-weight: 700;
+      font-weight: 750;
       margin: 4px 0 10px;
-      color: #fff;
+      color: #0f172a;
       text-decoration: none;
       display: block;
-      line-height: 1.4;
+      line-height: 1.42;
     }}
     .title:hover {{ color: var(--accent); }}
     .one-liner {{
       font-size: 14.5px;
-      color: #bfdbfe;
-      background: rgba(96,165,250,0.09);
-      border: 1px solid rgba(96,165,250,0.18);
+      color: #1e3a8a;
+      background: #eff6ff;
+      border: 1px solid #dbeafe;
       padding: 10px 13px;
       border-radius: 10px;
       margin: 0 0 12px;
-      font-weight: 500;
+      font-weight: 550;
     }}
     .section-label {{
       font-size: 12px;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.5px;
       color: var(--muted);
       margin: 14px 0 8px;
     }}
     .notes-list {{
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
       margin: 0;
       padding: 0;
       list-style: none;
     }}
     .notes-list li {{
-      background: var(--surface-2);
+      background: #faf9f6;
+      border: 1px solid #ede9e0;
       border-radius: 10px;
-      padding: 11px 13px;
+      padding: 11px 14px;
       font-size: 14.5px;
-      color: #e2e8f0;
-      border-left: 3px solid #3b82f6;
+      color: #334155;
+      border-left: 3.5px solid #3b82f6;
     }}
     .note-heading {{
       display: block;
       font-weight: 700;
-      color: #fff;
+      color: #0f172a;
       margin-bottom: 3px;
     }}
     .framework-box {{
       margin-top: 12px;
-      padding: 11px 13px;
-      background: rgba(34,197,94,0.08);
-      border: 1px solid rgba(34,197,94,0.22);
+      padding: 11px 14px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
       border-radius: 10px;
       font-size: 14px;
-      color: #dcfce7;
+      color: #14532d;
     }}
     .why-box {{
       margin-top: 10px;
@@ -637,7 +731,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       flex-wrap: wrap;
       margin-top: 14px;
       padding-top: 12px;
-      border-top: 1px solid rgba(255,255,255,0.06);
+      border-top: 1px solid #f1ece4;
     }}
     .btn {{
       display: inline-flex;
@@ -649,12 +743,12 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
-      border: 1px solid var(--border);
-      background: #202836;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
       color: var(--text);
     }}
-    .btn-primary {{ background: var(--accent); color: #06101e; border-color: var(--accent); }}
-    .btn:hover {{ filter: brightness(1.08); }}
+    .btn-primary {{ background: #2563eb; color: #ffffff; border-color: #2563eb; }}
+    .btn:hover {{ filter: brightness(0.96); }}
     .collapsed-body {{ display: none; }}
     .empty {{ text-align: center; padding: 48px 16px; color: var(--muted); }}
     dialog {{
@@ -665,24 +759,30 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       padding: 20px;
       max-width: 480px;
       width: calc(100% - 28px);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
     }}
-    dialog::backdrop {{ background: rgba(0,0,0,0.72); }}
-    dialog h3 {{ margin: 0 0 10px; font-size: 17px; }}
+    dialog::backdrop {{ background: rgba(15, 23, 42, 0.45); }}
+    dialog h3 {{ margin: 0 0 10px; font-size: 17px; color: #0f172a; }}
     dialog p {{ font-size: 13.5px; color: var(--text-soft); margin: 8px 0; }}
+    dialog code {{ background: var(--surface-soft); padding: 2px 6px; border-radius: 5px; font-size: 12.5px; }}
     dialog input {{
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: #fff;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
       font-size: 14px;
       margin: 8px 0 12px;
     }}
     .modal-actions {{ display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }}
+    @media (max-width: 720px) {{
+      .briefing-grid {{ grid-template-columns: 1fr; }}
+    }}
     @media (max-width: 600px) {{
-      body {{ padding: 14px 12px 72px; }}
+      body {{ padding: 14px 11px 72px; }}
       h1 {{ font-size: 20px; }}
+      header {{ padding: 16px 15px; }}
       .card {{ padding: 15px 14px; }}
       .title {{ font-size: 17px; }}
     }}
@@ -693,33 +793,36 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     <header>
       <div class="head-top">
         <div>
-          <h1>私人 YouTube 精選筆記</h1>
-          <p class="sub">範圍：{html.escape(window_label)} ｜ 更新：{html.escape(updated_at)} ｜ 顯示 <span id="count">0</span> 支</p>
+          <h1>☀️ 我的每日晨報與 YouTube 精選</h1>
+          <p class="sub">範圍：{html.escape(window_label)} ｜ 更新：{html.escape(updated_at)} ｜ 精選影片 <span id="count">0</span> 支</p>
         </div>
         <div class="head-actions">
           <button class="refresh-btn" id="refreshBtn" onclick="triggerRefresh()">🔄 重新整理過去 7 天</button>
-          <button class="icon-btn" onclick="openModal()" title="設定自動觸發更新">⚙ 設定</button>
+          <button class="icon-btn" onclick="openModal()" title="查看更新方式與設定">⚙ 怎麼更新</button>
         </div>
       </div>
       <div class="status-bar" id="statusBar"></div>
       <div class="editor-note">{html.escape(editor_note)}</div>
     </header>
 
+    <section class="briefing-section" id="briefingSection"></section>
+
+    <div class="block-title">🎬 過去 7 天精選影片深度筆記（中＋英）</div>
     <div class="controls" id="catControls"></div>
     <div class="controls-row2" id="filterControls"></div>
     <div class="grid" id="grid"></div>
   </div>
 
   <dialog id="settingsModal">
-    <h3>🔄 重新整理過去 7 天更新設定</h3>
-    <p><strong>方式 A（推薦・深度完整 AI 筆記，0 費用）</strong>：<br>
-    直接打開手機或電腦的 <strong>Antigravity App / Web</strong>，說一句：<br>
+    <h3>🔄 怎麼更新最新內容？</h3>
+    <p><strong>方式 A（推薦・完整 AI 筆記＋最新天氣與美股新聞，0 費用）</strong>：<br>
+    打開手機或電腦的 <strong>Antigravity App / Web</strong>，說一句：<br>
     <code>幫我整理今天的 YouTube 精選</code><br>
-    AI 會抓最新 7 天字幕、寫完「看完不用看片」等級的筆記，1 分鐘內自動更新這個網址。</p>
+    等 1～2 分鐘重新整理這頁，就會自動更新天氣、美股重點、台灣建設性要聞、輕鬆趣聞與全部完整影片筆記。</p>
     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
-    <p><strong>方式 B（點網頁按鈕直接重抓過去 7 天最新影片清單）</strong>：<br>
-    可直接點下方前往 GitHub Actions 按 <code>Run workflow</code>；或者填入一次僅具 <code>Actions: Read & Write</code> 權限的 GitHub Personal Access Token（僅存在你這台裝置的瀏覽器，不上傳），以後按按鈕就能原地觸發更新。</p>
-    <input type="password" id="ghTokenInput" placeholder="選填：ghp_... 或 github_pat_...（只存在本機瀏覽器）" />
+    <p><strong>方式 B（只重抓最新 7 天影片清單，無 AI 摘要）</strong>：<br>
+    系統每天早上 07:30 會自動更新清單；也可點下方前往 GitHub Actions 按 <code>Run workflow</code>（或選填一次只具 Actions 權限的 Token 存在本機瀏覽器，以後按按鈕即可原地觸發）。</p>
+    <input type="password" id="ghTokenInput" placeholder="選填：GitHub Token（只存在這台裝置瀏覽器）" />
     <div class="modal-actions">
       <a class="btn" href="{html.escape(actions_url)}" target="_blank" rel="noopener">前往 GitHub Actions ↗</a>
       <button class="btn" onclick="clearToken()">清除 Token</button>
@@ -731,6 +834,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
   <script>
     const VIDEOS = {data_json};
     const CATEGORIES = {cats_json};
+    const BRIEFING = {briefing_json};
     const GITHUB_REPO = {json.dumps(github_repo)};
     const ACTIONS_URL = {json.dumps(actions_url)};
     const DONE_KEY = "yt_curator_done_v2";
@@ -742,11 +846,53 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     let hideDone = true;
     const expandedSet = new Set();
 
-    // 預設展開「必看原片」與「看摘要就夠」的前幾張，跳過類預設收合
     VIDEOS.forEach(v => {{
       const verdict = v.ai ? (v.ai.verdict || "") : "";
       if (!verdict.includes("跳過")) expandedSet.add(v.video_id);
     }});
+
+    function esc(s) {{
+      return (s || "").replace(/[&<>"']/g, m => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[m]));
+    }}
+
+    function renderBriefing() {{
+      const el = document.getElementById("briefingSection");
+      if (!BRIEFING || Object.keys(BRIEFING).length === 0) {{
+        el.style.display = "none";
+        return;
+      }}
+      const w = BRIEFING.weather || {{}};
+      const us = BRIEFING.us_market || [];
+      const tw = BRIEFING.tw_news || [];
+      const fun = BRIEFING.fun_bites || [];
+
+      const renderList = (items) => `<ul class="brief-list">${{items.map(it =>
+        `<li><strong>${{esc(it.title)}}${{it.tag ? `<span class="brief-tag">· ${{esc(it.tag)}}</span>` : ""}}</strong>${{esc(it.detail)}}</li>`
+      ).join("")}}</ul>`;
+
+      el.innerHTML = `
+        <div class="block-title">🗞 今日 1 分鐘晨報（零口水、零無聊驚嚇新聞）</div>
+        <div class="briefing-grid">
+          <div class="brief-card weather">
+            <h2>🌤 台灣天氣提醒</h2>
+            ${{w.summary ? `<div class="weather-summary">${{esc(w.summary)}}</div>` : ""}}
+            ${{w.cities ? renderList(w.cities) : ""}}
+          </div>
+          <div class="brief-card us-market">
+            <h2>📈 美股與宏觀實質動態</h2>
+            ${{renderList(us)}}
+          </div>
+          <div class="brief-card tw-news">
+            <h2>🇹🇼 台灣重要建設性新聞</h2>
+            ${{renderList(tw)}}
+          </div>
+          <div class="brief-card fun">
+            <h2>☕ 輕鬆有趣小料</h2>
+            ${{renderList(fun)}}
+          </div>
+        </div>
+      `;
+    }}
 
     function getDoneSet() {{
       try {{ return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]")); }}
@@ -784,7 +930,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       const val = document.getElementById("ghTokenInput").value.trim();
       if (val) localStorage.setItem(TOKEN_KEY, val);
       closeModal();
-      showStatus("已儲存設定！現在點「🔄 重新整理過去 7 天」就會直接在背景觸發 GitHub 更新。");
+      showStatus("已儲存設定！現在點「🔄 重新整理過去 7 天」就會直接在背景觸發更新。");
     }}
     function clearToken() {{
       localStorage.removeItem(TOKEN_KEY);
@@ -796,14 +942,14 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       const token = localStorage.getItem(TOKEN_KEY);
       if (!token) {{
         showStatus(
-          `<strong>兩種更新方式：</strong>① 在 <strong>Antigravity App / Web</strong> 說「幫我整理今天的 YouTube 精選」即可產出完整 AI 深度筆記並自動發佈到此頁；` +
-          `② 或 <a href="${{ACTIONS_URL}}" target="_blank" style="color:#93c5fd;text-decoration:underline;">點此前往 GitHub Actions 按 Run workflow ↗</a> 立刻重抓過去 7 天新片清單（也可點右上「⚙ 設定」填入一次 Token 以一鍵原地觸發）。`
+          `<strong>更新超簡單：</strong>① 想更新<strong>最新天氣＋美股新聞＋完整 AI 影片筆記</strong>，直接開 <strong>Antigravity App / Web</strong> 說「幫我整理今天的 YouTube 精選」；` +
+          `② 若只要立刻重抓最新 7 天影片列表，<a href="${{ACTIONS_URL}}" target="_blank" style="color:#1d4ed8;text-decoration:underline;font-weight:600;">點此前往 GitHub 按 Run workflow ↗</a>。`
         );
         return;
       }}
       const btn = document.getElementById("refreshBtn");
       btn.disabled = true;
-      btn.textContent = "⏳ 觸發更新中...";
+      btn.textContent = "⏳ 更新中...";
       try {{
         const resp = await fetch(`https://api.github.com/repos/${{GITHUB_REPO}}/actions/workflows/refresh.yml/dispatches`, {{
           method: "POST",
@@ -815,11 +961,9 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
           body: JSON.stringify({{ ref: "main", inputs: {{ days: "7" }} }})
         }});
         if (resp.status === 204) {{
-          showStatus("✅ 已成功觸發 GitHub 重新抓取過去 7 天新片！約 45～60 秒後重新整理本頁即可看到最新列表。（要產出深度 AI 筆記請在 Antigravity 說「幫我整理今天的 YouTube 精選」）");
+          showStatus("✅ 已觸發重新抓取過去 7 天影片列表！約 1 分鐘後重新整理本頁即可。（要更新天氣、美股與深度 AI 筆記請在 Antigravity 說「幫我整理今天的 YouTube 精選」）");
         }} else {{
-          const errText = await resp.text();
-          showStatus(`⚠️ 觸發失敗（HTTP ${{resp.status}}）：請檢查 Token 是否有該專案 Actions: Read & Write 權限。<a href="${{ACTIONS_URL}}" target="_blank" style="color:#93c5fd;">改手動開啟 Actions ↗</a>`);
-          console.error(errText);
+          showStatus(`⚠️ 觸發失敗（HTTP ${{resp.status}}）：請檢查 Token 權限或 <a href="${{ACTIONS_URL}}" target="_blank" style="color:#1d4ed8;">改手動點 Actions ↗</a>`);
         }}
       }} catch (e) {{
         showStatus(`⚠️ 連線錯誤：${{e.message}}`);
@@ -835,10 +979,6 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       if (v.includes("必看")) return '<span class="badge badge-must">★ 必看原片</span>';
       if (v.includes("摘要") || v.includes("筆記")) return '<span class="badge badge-summary">看這張筆記就夠</span>';
       return '<span class="badge badge-skip">可跳過</span>';
-    }}
-
-    function esc(s) {{
-      return (s || "").replace(/[&<>"']/g, m => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[m]));
     }}
 
     function renderControls() {{
@@ -895,6 +1035,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     }}
 
     function render() {{
+      renderBriefing();
       renderControls();
       const done = getDoneSet();
       const list = VIDEOS.filter(v => {{
@@ -1012,16 +1153,15 @@ def cmd_fetch(args: argparse.Namespace) -> int:
 
     if not args.no_transcript and all_videos:
         print(f"\n正在抓取 {len(all_videos)} 支影片的字幕（已抓過的直接用本機快取）...")
-        with ThreadPoolExecutor(max_workers=4) as ex:
-            fut_map = {
-                ex.submit(fetch_transcript_text, v["video_id"], pref_langs): v
-                for v in all_videos
-            }
-            for fut in as_completed(fut_map):
-                v = fut_map[fut]
-                text, status = fut.result()
-                v["transcript"] = text
-                v["transcript_status"] = status
+        import time
+
+        for v in all_videos:
+            cache_hit = (TRANSCRIPTS_DIR / f"{v['video_id']}.txt").exists()
+            text, status = fetch_transcript_text(v["video_id"], pref_langs)
+            v["transcript"] = text
+            v["transcript_status"] = status
+            if not cache_hit:
+                time.sleep(0.8)
         ok_cnt = sum(1 for v in all_videos if v.get("transcript"))
         print(f"字幕抓取完成：{ok_cnt}/{len(all_videos)} 支成功取得字幕。")
 
