@@ -520,6 +520,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
 
     fresh_json = json.dumps(fresh_list, ensure_ascii=False)
     evergreen_json = json.dumps(evergreen_pool, ensure_ascii=False)
+    cloud_seen_json = json.dumps(sorted(load_seen()), ensure_ascii=False)
     cats_json = json.dumps(categories, ensure_ascii=False)
     briefing_json = json.dumps(briefing, ensure_ascii=False)
     academy_json = json.dumps(academy, ensure_ascii=False)
@@ -1022,6 +1023,22 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       font-size: 13.5px;
       color: var(--text-soft);
     }}
+    .sync-badge {{
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: #fafaf9;
+      color: var(--text-soft);
+      cursor: pointer;
+    }}
+    .sync-badge.ok {{ background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }}
+    .sync-badge.warn {{ background: #fffbeb; color: #b45309; border-color: #fde68a; }}
+    .sync-badge.err {{ background: #fef2f2; color: #b91c1c; border-color: #fecaca; }}
     @media (max-width: 600px) {{
       body {{ padding: 14px 11px 72px; }}
       h1 {{ font-size: 20px; }}
@@ -1040,8 +1057,9 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
           <p class="sub">⚡ 時效最新最多 {max_fresh} 支 ＋ 📚 常青配額 {max_evergreen_visible} 支（合計 ≤ {max_fresh + max_evergreen_visible} 支，無積壓壓力） ｜ 更新：{html.escape(updated_at)} ｜ 目前顯示 <span id="count">0</span> 支</p>
         </div>
         <div class="head-actions">
+          <button class="sync-badge" id="syncBadge" onclick="openModal()" title="管理跨裝置雲端已讀同步">☁️ 檢查同步中...</button>
           <button class="refresh-btn" id="refreshBtn" onclick="triggerRefresh()">🔄 重新整理最新清單</button>
-          <button class="icon-btn" onclick="openModal()" title="查看更新方式與設定">⚙ 怎麼更新</button>
+          <button class="icon-btn" onclick="openModal()" title="設定雲端同步與查看更新方式">⚙ 同步／設定</button>
         </div>
       </div>
       <div class="status-bar" id="statusBar"></div>
@@ -1073,32 +1091,38 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
   </div>
 
   <dialog id="settingsModal">
-    <h3>🔄 怎麼更新最新內容？</h3>
-    <p><strong>方式 A（推薦・完整 AI 筆記＋最新天氣與美股新聞，0 費用）</strong>：<br>
-    打開手機或電腦的 <strong>Antigravity App / Web</strong>，說一句：<br>
-    <code>幫我整理今天的 YouTube 精選</code><br>
-    等 1～2 分鐘重新整理這頁，就會自動更新天氣、美股重點、台灣建設性要聞、輕鬆趣聞與全部完整影片筆記。</p>
-    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
-    <p><strong>方式 B（只重抓最新清單，無 AI 摘要）</strong>：<br>
-    系統每天早上 07:30 會自動更新清單；也可點下方前往 GitHub Actions 按 <code>Run workflow</code>（或選填一次只具 Actions 權限的 Token 存在本機瀏覽器，以後按按鈕即可原地觸發）。</p>
-    <input type="password" id="ghTokenInput" placeholder="選填：GitHub Token（只存在這台裝置瀏覽器）" />
+    <h3>☁️ 跨裝置雲端已讀同步 ＆ 更新設定</h3>
+    <p><strong>一次設定，換手機／換電腦永遠不丟進度：</strong><br>
+    勾選「✓ 已讀」時自動同步寫回你自己的 GitHub <code>state/seen.json</code>，連 AI 更新也會自動跳過你看過的影片。</p>
+    <p style="background:#fafaf9;border:1px solid var(--border);border-radius:8px;padding:9px 11px;line-height:1.6;">
+      <strong>設定步驟（約 1 分鐘）：</strong><br>
+      1. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:#1d4ed8;font-weight:600;">點此前往 GitHub 建立 Fine-grained Token ↗</a><br>
+      2. Repository access 選 <code>Only select repositories</code> → 勾選 <code>youtube-curator</code><br>
+      3. Repository permissions 勾選：<code>Contents: Read and write</code>（同步已讀必選）＋ <code>Actions: Read and write</code>（可選，原地更新清單用）<br>
+      4. 產生後貼到下方，手機與電腦各貼一次即可！
+    </p>
+    <input type="password" id="ghTokenInput" placeholder="貼上 github_pat_...（只存在這台裝置瀏覽器）" />
     <div class="modal-actions">
-      <a class="btn" href="{html.escape(actions_url)}" target="_blank" rel="noopener">前往 GitHub Actions ↗</a>
       <button class="btn" onclick="clearToken()">清除 Token</button>
-      <button class="btn btn-primary" onclick="saveToken()">儲存設定</button>
+      <button class="btn btn-primary" onclick="saveToken()">儲存並立即同步</button>
       <button class="btn" onclick="closeModal()">關閉</button>
     </div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+    <p><strong>🔄 怎麼更新今日晨報與深度筆記？</strong><br>
+    開手機或電腦的 <strong>Antigravity App / Web</strong> 說「<code>幫我整理今天的 YouTube 精選</code>」，1～2 分鐘重整本頁即可（每天 07:30 也會自動抓新清單，<a href="{html.escape(actions_url)}" target="_blank" rel="noopener" style="color:#1d4ed8;">GitHub Actions ↗</a>）。</p>
   </dialog>
 
   <script>
     const FRESH_VIDEOS = {fresh_json};
     const EVERGREEN_POOL = {evergreen_json};
+    const INITIAL_CLOUD_DONE = {cloud_seen_json};
     const MAX_EVERGREEN_VISIBLE = {max_evergreen_visible};
     const CATEGORIES = {cats_json};
     const BRIEFING = {briefing_json};
     const ACADEMY = {academy_json};
     const GITHUB_REPO = {json.dumps(github_repo)};
     const ACTIONS_URL = {json.dumps(actions_url)};
+    const SEEN_API_URL = `https://api.github.com/repos/${{GITHUB_REPO}}/contents/state/seen.json`;
     const DONE_KEY = "yt_curator_done_v2";
     const TOKEN_KEY = "yt_curator_gh_token_v1";
 
@@ -1107,6 +1131,15 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     let onlyMust = false;
     let hideDone = true;
     const expandedSet = new Set();
+
+    // 首次載入先把內嵌雲端已讀與本機合併，確保第一拍就隱藏已看過
+    (() => {{
+      try {{
+        const local = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
+        INITIAL_CLOUD_DONE.forEach(id => local.add(id));
+        localStorage.setItem(DONE_KEY, JSON.stringify([...local]));
+      }} catch {{}}
+    }})();
 
     [...FRESH_VIDEOS, ...EVERGREEN_POOL].forEach(v => {{
       const verdict = v.ai ? (v.ai.verdict || "") : "";
@@ -1182,11 +1215,175 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     function saveDoneSet(set) {{
       localStorage.setItem(DONE_KEY, JSON.stringify([...set]));
     }}
+
+    function utf8ToB64(str) {{
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => {{ bin += String.fromCharCode(b); }});
+      return btoa(bin);
+    }}
+    function b64ToUtf8(b64) {{
+      const bin = atob((b64 || "").replace(/\s/g, ""));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }}
+
+    function setSyncBadge(state, text) {{
+      const el = document.getElementById("syncBadge");
+      if (!el) return;
+      el.className = "sync-badge" + (state ? " " + state : "");
+      el.textContent = text;
+    }}
+
+    let pendingAdd = new Set();
+    let pendingRemove = new Set();
+    let syncTimer = null;
+    let isSyncing = false;
+    let userTouched = false;
+
+    async function fetchCloudSeenFile(token) {{
+      const headers = {{ "Accept": "application/vnd.github+json" }};
+      if (token) headers["Authorization"] = `Bearer ${{token}}`;
+      const resp = await fetch(`${{SEEN_API_URL}}?ref=main&t=${{Date.now()}}`, {{
+        headers,
+        cache: "no-store"
+      }});
+      if (resp.status === 404) return {{ sha: null, ids: [] }};
+      if (!resp.ok) throw new Error(`HTTP ${{resp.status}}`);
+      const data = await resp.json();
+      const parsed = JSON.parse(b64ToUtf8(data.content || ""));
+      return {{ sha: data.sha || null, ids: Array.isArray(parsed.seen_ids) ? parsed.seen_ids : [] }};
+    }}
+
+    async function pullCloudSeen() {{
+      const token = localStorage.getItem(TOKEN_KEY);
+      try {{
+        const remote = await fetchCloudSeenFile(token);
+        const remoteSet = new Set(remote.ids);
+        if (token && pendingAdd.size === 0 && pendingRemove.size === 0) {{
+          // 已連雲端且沒有待推變更：以雲端為準，完整同步所有裝置（含恢復未讀）
+          saveDoneSet(remoteSet);
+        }} else {{
+          // 未設 Token 或尚有待推變更：先合併雲端已讀進本機
+          const merged = getDoneSet();
+          remoteSet.forEach(id => merged.add(id));
+          pendingRemove.forEach(id => merged.delete(id));
+          saveDoneSet(merged);
+        }}
+        if (!userTouched) initEvergreenBatch();
+        render();
+        if (token) {{
+          setSyncBadge("ok", `☁️ 已同步雲端（已讀 ${{remoteSet.size}} 支）`);
+        }} else {{
+          setSyncBadge("warn", `☁️ 唯讀同步中（點 ⚙ 貼 Token 即可寫回雲端）`);
+        }}
+      }} catch (e) {{
+        if (token) {{
+          setSyncBadge("err", "⚠️ 雲端同步連線失敗（點 ⚙ 檢查 Token）");
+        }} else {{
+          setSyncBadge("warn", "☁️ 僅本機儲存（點 ⚙ 開啟跨裝置同步）");
+        }}
+      }}
+    }}
+
+    function scheduleCloudSync() {{
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) {{
+        setSyncBadge("warn", "☁️ 僅存本機（點 ⚙ 貼 Token 同步至雲端）");
+        return;
+      }}
+      setSyncBadge("", "☁️ 準備同步雲端...");
+      if (syncTimer) clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {{ flushCloudSync(); }}, 1200);
+    }}
+
+    async function flushCloudSync(attempt = 1) {{
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) return;
+      if (isSyncing) {{
+        syncTimer = setTimeout(() => {{ flushCloudSync(); }}, 1000);
+        return;
+      }}
+      if (pendingAdd.size === 0 && pendingRemove.size === 0) return;
+
+      isSyncing = true;
+      setSyncBadge("", "☁️ 同步至 GitHub 中...");
+      const addSnap = new Set(pendingAdd);
+      const remSnap = new Set(pendingRemove);
+      pendingAdd.clear();
+      pendingRemove.clear();
+
+      try {{
+        const remote = await fetchCloudSeenFile(token);
+        const merged = new Set(remote.ids);
+        addSnap.forEach(id => merged.add(id));
+        remSnap.forEach(id => merged.delete(id));
+
+        const payload = {{
+          seen_ids: [...merged].sort(),
+          updated_at: new Date().toISOString()
+        }};
+        const body = {{
+          message: "sync: update read progress",
+          content: utf8ToB64(JSON.stringify(payload, null, 2) + "\n"),
+          branch: "main"
+        }};
+        if (remote.sha) body.sha = remote.sha;
+
+        const putResp = await fetch(SEEN_API_URL, {{
+          method: "PUT",
+          headers: {{
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${{token}}`,
+            "Content-Type": "application/json"
+          }},
+          body: JSON.stringify(body)
+        }});
+
+        if (putResp.status === 409 && attempt < 3) {{
+          // 遇到 SHA 併發衝突：把快照放回佇列重試
+          addSnap.forEach(id => {{ if (!pendingRemove.has(id)) pendingAdd.add(id); }});
+          remSnap.forEach(id => {{ if (!pendingAdd.has(id)) pendingRemove.add(id); }});
+          isSyncing = false;
+          return flushCloudSync(attempt + 1);
+        }}
+        if (!putResp.ok) {{
+          throw new Error(`HTTP ${{putResp.status}}`);
+        }}
+
+        // 同步成功：若期間沒有新的點選，與本機對齊
+        if (pendingAdd.size === 0 && pendingRemove.size === 0) {{
+          saveDoneSet(merged);
+        }}
+        setSyncBadge("ok", `☁️ 已同步雲端（已讀 ${{merged.size}} 支）`);
+      }} catch (e) {{
+        // 失敗時保留佇列，並清楚提示權限問題
+        addSnap.forEach(id => {{ if (!pendingRemove.has(id)) pendingAdd.add(id); }});
+        remSnap.forEach(id => {{ if (!pendingAdd.has(id)) pendingRemove.add(id); }});
+        setSyncBadge("err", `⚠️ 同步失敗（${{e.message}}，請確認 Token 已勾 Contents: Read and write）`);
+      }} finally {{
+        isSyncing = false;
+        if (pendingAdd.size > 0 || pendingRemove.size > 0) {{
+          syncTimer = setTimeout(() => {{ flushCloudSync(); }}, 2000);
+        }}
+      }}
+    }}
+
     function toggleDone(id) {{
+      userTouched = true;
       const s = getDoneSet();
-      if (s.has(id)) s.delete(id); else s.add(id);
+      if (s.has(id)) {{
+        s.delete(id);
+        pendingAdd.delete(id);
+        pendingRemove.add(id);
+      }} else {{
+        s.add(id);
+        pendingRemove.delete(id);
+        pendingAdd.add(id);
+      }}
       saveDoneSet(s);
       render();
+      scheduleCloudSync();
     }}
     function toggleExpand(id) {{
       if (expandedSet.has(id)) expandedSet.delete(id);
@@ -1207,16 +1404,32 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     function closeModal() {{
       document.getElementById("settingsModal").close();
     }}
-    function saveToken() {{
+    async function saveToken() {{
       const val = document.getElementById("ghTokenInput").value.trim();
-      if (val) localStorage.setItem(TOKEN_KEY, val);
+      if (!val) {{
+        closeModal();
+        return;
+      }}
+      localStorage.setItem(TOKEN_KEY, val);
       closeModal();
-      showStatus("已儲存設定！現在點「🔄 重新整理過去 7 天」就會直接在背景觸發更新。");
+      // 首次綁定或重新綁定：把本機既有已讀聯集推回雲端，絕不漏掉剛才勾過的影片
+      const localDone = getDoneSet();
+      localDone.forEach(id => {{ pendingAdd.add(id); pendingRemove.delete(id); }});
+      if (pendingAdd.size > 0) {{
+        showStatus("⏳ 正在將本機已讀紀錄與 GitHub 雲端雙向合併同步...");
+        await flushCloudSync();
+        await pullCloudSeen();
+        showStatus("✅ 跨裝置雲端同步已啟用！以後在手機或電腦勾選已讀，都會自動存回 GitHub。");
+      }} else {{
+        await pullCloudSeen();
+        showStatus("✅ 跨裝置雲端同步已啟用並完成同步！");
+      }}
     }}
     function clearToken() {{
       localStorage.removeItem(TOKEN_KEY);
       document.getElementById("ghTokenInput").value = "";
-      showStatus("已清除本機 Token。");
+      setSyncBadge("warn", "☁️ 僅本機儲存（點 ⚙ 開啟跨裝置同步）");
+      showStatus("已清除本機 Token（改回僅存本機模式）。");
     }}
 
     async function triggerRefresh() {{
@@ -1449,6 +1662,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     }}
 
     render();
+    pullCloudSeen();
   </script>
 </body>
 </html>
@@ -1463,7 +1677,7 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     cfg = load_config()
     settings = cfg.get("settings", {})
     days = args.days or settings.get("default_days", 7)
-    max_per = args.max_per_channel or settings.get("max_per_channel", 3)
+    max_per = args.max_per_channel or settings.get("max_per_channel", 2)
     skip_shorts = settings.get("skip_shorts", True)
     exclude_kw = settings.get("exclude_title_keywords", [])
     pref_langs = settings.get("preferred_transcript_langs", ["zh-Hant", "zh-TW", "zh-Hans", "zh", "en"])
@@ -1497,11 +1711,11 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     since_fresh = now_utc - timedelta(days=days)
     evergreen_days = max(days, int(settings.get("evergreen_lookback_days", 30)))
     since_evergreen = now_utc - timedelta(days=evergreen_days)
-    seen = set() if args.all else load_seen()
+    seen = set() if getattr(args, "include_seen", False) else load_seen()
     all_videos: list[dict[str, Any]] = []
 
     print(
-        f"\n正在從 {len(channels)} 個精選頻道抓取新片（時效型過去 {days} 天／常青型過去 {evergreen_days} 天，自動跳過 Shorts）..."
+        f"\n正在從 {len(channels)} 個精選頻道抓取新片（時效型過去 {days} 天／常青型過去 {evergreen_days} 天，自動跳過 Shorts 與 {len(seen)} 支已讀）..."
     )
     with ThreadPoolExecutor(max_workers=8) as ex:
         futs = [
@@ -1545,7 +1759,7 @@ def cmd_fetch(args: argparse.Namespace) -> int:
 
     _, digest_meta = load_digest()
     excluded_ids = set(digest_meta.get("excluded_ids", []))
-    pool = merge_evergreen_pool(slim, cfg, excluded_ids)
+    pool = merge_evergreen_pool(slim, cfg, excluded_ids, seen)
 
     inbox_path = write_inbox_markdown(all_videos, days)
     html_path = render_html(all_videos)
@@ -1676,7 +1890,8 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--days", type=int, default=None, help="抓取過去幾天新片（預設 7 天）")
     pf.add_argument("--max-per-channel", type=int, default=None, help="每頻道最多抓幾支")
     pf.add_argument("--no-transcript", action="store_true", help="暫不抓字幕（純 RSS 快速模式）")
-    pf.add_argument("--all", action="store_true", help="包含已標記看過的影片")
+    pf.add_argument("--all", action="store_true", help="相容舊參數（仍會尊重 state/seen.json 已讀紀錄）")
+    pf.add_argument("--include-seen", action="store_true", help="強制包含 state/seen.json 已讀影片")
     pf.set_defaults(func=cmd_fetch)
 
     pa = sub.add_parser("add", help="新增一個精選頻道")
