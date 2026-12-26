@@ -126,7 +126,7 @@ def merge_evergreen_pool(
     seen_ids: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     settings = cfg.get("settings", {})
-    max_pool = int(settings.get("max_evergreen_pool", 120))
+    max_pool = int(settings.get("max_evergreen_pool", 500))
     exclude_kw = [k.lower() for k in settings.get("exclude_title_keywords", [])]
     track_map = get_channel_track_map(cfg)
     excl = excluded_ids or set()
