@@ -36,10 +36,10 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.72;
-      padding: 22px 14px 80px;
+      padding: 18px 20px 80px;
       -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 900px; margin: 0 auto; }
+    .wrap { width: 100%; max-width: 100%; margin: 0 auto; }
     header {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -126,8 +126,11 @@
     }
     .briefing-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
+    }
+    @media (max-width: 1280px) {
+      .briefing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .brief-card {
       background: var(--surface);
@@ -296,7 +299,15 @@
     .pill:hover { border-color: var(--accent); color: var(--accent); }
     .pill.active { background: #1e293b; color: #ffffff; border-color: #1e293b; font-weight: 600; }
     .pill.must-active { background: var(--must); color: #ffffff; border-color: var(--must); font-weight: 600; }
-    .grid { display: flex; flex-direction: column; gap: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .grid { grid-template-columns: 1fr; }
+    }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -715,29 +726,35 @@
 
     function renderAcademy() {
       const el = document.getElementById("academySection");
-      if (!ACADEMY || !ACADEMY.book) {
+      const list = Array.isArray(ACADEMY) ? ACADEMY : (ACADEMY && ACADEMY.book ? [ACADEMY] : []);
+      if (!list.length) {
         el.style.display = "none";
         return;
       }
-      const qs = ACADEMY.questions || [];
-      el.innerHTML = `
-        <div class="block-title">📚 本週思維學院進度（每週深度導讀連動）</div>
-        <div class="academy-card">
-          <div class="academy-head">
-            <h2 class="academy-title">${esc(ACADEMY.week)}｜${esc(ACADEMY.book)}</h2>
-            ${ACADEMY.track ? `<span class="academy-meta">${esc(ACADEMY.track)}</span>` : ""}
-          </div>
-          ${ACADEMY.subtitle ? `<div class="desc" style="margin:0 0 8px;">${esc(ACADEMY.subtitle)}</div>` : ""}
-          ${ACADEMY.core_formula ? `<div class="academy-formula">📐 核心公式：${esc(ACADEMY.core_formula)}</div>` : ""}
-          ${ACADEMY.video_synergy ? `<div class="academy-link">🔗 <strong>與本週精選影片呼應：</strong>${esc(ACADEMY.video_synergy)}</div>` : ""}
-          ${qs.length ? `
-            <div class="section-label" style="margin-top:8px;">本週大腦背景思考題（蘇格拉底討論題）</div>
-            <div class="academy-q-grid">
-              ${qs.map(q => `<div class="academy-q"><strong>${esc(q.title)}</strong>${esc(q.prompt)}</div>`).join("")}
+      const cardsHtml = list.map(item => {
+        const qs = item.questions || [];
+        return `
+          <div class="academy-card" style="margin-bottom:12px;">
+            <div class="academy-head">
+              <h2 class="academy-title">${esc(item.week)}｜${esc(item.book)}</h2>
+              ${item.track ? `<span class="academy-meta">${esc(item.track)}</span>` : ""}
             </div>
-          ` : ""}
-          ${ACADEMY.next_week ? `<div class="academy-next">⏭ 下一週預告：${esc(ACADEMY.next_week)}</div>` : ""}
-        </div>
+            ${item.subtitle ? `<div class="desc" style="margin:0 0 8px;">${esc(item.subtitle)}</div>` : ""}
+            ${item.core_formula ? `<div class="academy-formula">📐 核心公式：${esc(item.core_formula)}</div>` : ""}
+            ${item.video_synergy ? `<div class="academy-link">🔗 <strong>與本週精選影片呼應：</strong>${esc(item.video_synergy)}</div>` : ""}
+            ${qs.length ? `
+              <div class="section-label" style="margin-top:8px;">本週大腦背景思考題（蘇格拉底討論題）</div>
+              <div class="academy-q-grid">
+                ${qs.map(q => `<div class="academy-q"><strong>${esc(q.title)}</strong>${esc(q.prompt)}</div>`).join("")}
+              </div>
+            ` : ""}
+            ${item.next_week ? `<div class="academy-next">⏭ 下一本排程：${esc(item.next_week)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+      el.innerHTML = `
+        <div class="block-title">📚 思維學院待讀進度（共 ${list.length} 本進行中，讀完刪 PDF 就自動收掉）</div>
+        ${cardsHtml}
       `;
     }
 
