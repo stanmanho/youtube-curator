@@ -797,8 +797,7 @@
         };
         const body = {
           message: "sync: update read progress",
-          content: utf8ToB64(JSON.stringify(payload, null, 2) + "
-"),
+          content: utf8ToB64(JSON.stringify(payload, null, 2) + "\n"),
           branch: "main"
         };
         if (remote.sha) body.sha = remote.sha;

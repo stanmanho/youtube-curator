@@ -1223,7 +1223,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       return btoa(bin);
     }}
     function b64ToUtf8(b64) {{
-      const bin = atob((b64 || "").replace(/\s/g, ""));
+      const bin = atob((b64 || "").replace(/\\s/g, ""));
       const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
       return new TextDecoder().decode(bytes);
     }}
@@ -1325,7 +1325,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
         }};
         const body = {{
           message: "sync: update read progress",
-          content: utf8ToB64(JSON.stringify(payload, null, 2) + "\n"),
+          content: utf8ToB64(JSON.stringify(payload, null, 2) + "\\n"),
           branch: "main"
         }};
         if (remote.sha) body.sha = remote.sha;
