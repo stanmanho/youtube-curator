@@ -398,10 +398,12 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
         "零演算法推薦、零 Shorts、零焦慮口水新聞。打開這頁先看 1 分鐘台灣天氣與美股要聞，再滑完本週精選深度筆記。",
     )
     briefing = digest_meta.get("briefing", {})
+    academy = digest_meta.get("academy", {})
 
     data_json = json.dumps(merged, ensure_ascii=False)
     cats_json = json.dumps(categories, ensure_ascii=False)
     briefing_json = json.dumps(briefing, ensure_ascii=False)
+    academy_json = json.dumps(academy, ensure_ascii=False)
     actions_url = f"https://github.com/{github_repo}/actions/workflows/refresh.yml"
 
     page_html = f"""<!DOCTYPE html>
@@ -588,6 +590,89 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       font-weight: 600;
       color: var(--muted);
       margin-left: 4px;
+    }}
+
+    /* 本週思維學院卡片 */
+    .academy-section {{
+      margin-bottom: 26px;
+    }}
+    .academy-card {{
+      background: linear-gradient(180deg, #ffffff 0%, #fcfbf8 100%);
+      border: 1px solid var(--border);
+      border-top: 4px solid #0f4c5c;
+      border-radius: 15px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }}
+    .academy-head {{
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }}
+    .academy-title {{
+      font-size: 18px;
+      font-weight: 750;
+      color: #0f172a;
+      margin: 0;
+    }}
+    .academy-meta {{
+      font-size: 12.5px;
+      color: #0f4c5c;
+      background: #ecfeff;
+      border: 1px solid #cffafe;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }}
+    .academy-formula {{
+      background: #f0f9ff;
+      border-left: 3.5px solid #0f4c5c;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #0c4a6e;
+      margin: 10px 0 12px;
+      font-weight: 550;
+    }}
+    .academy-link {{
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      padding: 9px 13px;
+      border-radius: 9px;
+      font-size: 13.8px;
+      color: #14532d;
+      margin-bottom: 12px;
+    }}
+    .academy-q-grid {{
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }}
+    .academy-q {{
+      background: #faf8f3;
+      border: 1px solid #e7e1d6;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 13.8px;
+      color: #334155;
+    }}
+    .academy-q strong {{
+      display: block;
+      color: #9a3412;
+      margin-bottom: 3px;
+      font-size: 13.5px;
+    }}
+    .academy-next {{
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }}
+    @media (max-width: 720px) {{
+      .academy-q-grid {{ grid-template-columns: 1fr; }}
     }}
 
     /* 篩選與影片卡片 */
@@ -806,6 +891,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     </header>
 
     <section class="briefing-section" id="briefingSection"></section>
+    <section class="academy-section" id="academySection"></section>
 
     <div class="block-title">🎬 過去 7 天精選影片深度筆記（中＋英）</div>
     <div class="controls" id="catControls"></div>
@@ -835,6 +921,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     const VIDEOS = {data_json};
     const CATEGORIES = {cats_json};
     const BRIEFING = {briefing_json};
+    const ACADEMY = {academy_json};
     const GITHUB_REPO = {json.dumps(github_repo)};
     const ACTIONS_URL = {json.dumps(actions_url)};
     const DONE_KEY = "yt_curator_done_v2";
@@ -1034,8 +1121,37 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       return listHtml + fwHtml + whyHtml;
     }}
 
+    function renderAcademy() {{
+      const el = document.getElementById("academySection");
+      if (!ACADEMY || !ACADEMY.book) {{
+        el.style.display = "none";
+        return;
+      }}
+      const qs = ACADEMY.questions || [];
+      el.innerHTML = `
+        <div class="block-title">📚 本週思維學院進度（每週深度導讀連動）</div>
+        <div class="academy-card">
+          <div class="academy-head">
+            <h2 class="academy-title">${{esc(ACADEMY.week)}}｜${{esc(ACADEMY.book)}}</h2>
+            ${{ACADEMY.track ? `<span class="academy-meta">${{esc(ACADEMY.track)}}</span>` : ""}}
+          </div>
+          ${{ACADEMY.subtitle ? `<div class="desc" style="margin:0 0 8px;">${{esc(ACADEMY.subtitle)}}</div>` : ""}}
+          ${{ACADEMY.core_formula ? `<div class="academy-formula">📐 核心公式：${{esc(ACADEMY.core_formula)}}</div>` : ""}}
+          ${{ACADEMY.video_synergy ? `<div class="academy-link">🔗 <strong>與本週精選影片呼應：</strong>${{esc(ACADEMY.video_synergy)}}</div>` : ""}}
+          ${{qs.length ? `
+            <div class="section-label" style="margin-top:8px;">本週大腦背景思考題（蘇格拉底討論題）</div>
+            <div class="academy-q-grid">
+              ${{qs.map(q => `<div class="academy-q"><strong>${{esc(q.title)}}</strong>${{esc(q.prompt)}}</div>`).join("")}}
+            </div>
+          ` : ""}}
+          ${{ACADEMY.next_week ? `<div class="academy-next">⏭ 下一週預告：${{esc(ACADEMY.next_week)}}</div>` : ""}}
+        </div>
+      `;
+    }}
+
     function render() {{
       renderBriefing();
+      renderAcademy();
       renderControls();
       const done = getDoneSet();
       const list = VIDEOS.filter(v => {{
