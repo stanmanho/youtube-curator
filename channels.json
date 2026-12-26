@@ -51,7 +51,10 @@
       "en",
       "en-US",
       "en-GB"
-    ]
+    ],
+    "max_fresh_videos": 8,
+    "max_evergreen_visible": 7,
+    "max_evergreen_pool": 60
   },
   "channels": [
     {
@@ -60,7 +63,8 @@
       "channel_id": "UCyFqFYfTW2VoIQKylJ04Rtw",
       "category": "投資與商業",
       "lang": "en",
-      "why": "世界級企業史與商業模式深度拆解（長片，極適合先看重點摘要再挑著聽）"
+      "why": "世界級企業史與商業模式深度拆解（長片，極適合先看重點摘要再挑著聽）",
+      "track": "evergreen"
     },
     {
       "name": "Patrick Boyle",
@@ -68,7 +72,8 @@
       "channel_id": "UCASM0cgfkJxQ1ICmRilfHLw",
       "category": "投資與商業",
       "lang": "en",
-      "why": "前避險基金經理的金融商業深度分析，冷靜且資訊密度高"
+      "why": "前避險基金經理的金融商業深度分析，冷靜且資訊密度高",
+      "track": "fresh"
     },
     {
       "name": "The Plain Bagel",
@@ -76,7 +81,8 @@
       "channel_id": "UCFCEuCsyWP0YkP3CZ3Mr01Q",
       "category": "投資與商業",
       "lang": "en",
-      "why": "理性投資基礎與破除市場流行迷思"
+      "why": "理性投資基礎與破除市場流行迷思",
+      "track": "fresh"
     },
     {
       "name": "小Lin说",
@@ -84,7 +90,8 @@
       "channel_id": "UCilwQlk62k1z7aUEZPOB6yw",
       "category": "投資與商業",
       "lang": "zh",
-      "why": "宏觀經濟、企業興衰與金融事件白話深度解析"
+      "why": "宏觀經濟、企業興衰與金融事件白話深度解析",
+      "track": "evergreen"
     },
     {
       "name": "游庭皓的財經皓角",
@@ -92,7 +99,8 @@
       "channel_id": "UC0lbAQVpenvfA2QqzsRtL_g",
       "category": "投資與商業",
       "lang": "zh",
-      "why": "每天用紮實總經與美股數據拆解市場脈絡，少口水多數據"
+      "why": "每天用紮實總經與美股數據拆解市場脈絡，少口水多數據",
+      "track": "fresh"
     },
     {
       "name": "M觀點",
@@ -100,7 +108,8 @@
       "channel_id": "UCT3uWFvKLVpRnEealmRwvrw",
       "category": "投資與商業",
       "lang": "zh",
-      "why": "美股科技巨頭與商業模式深度評論"
+      "why": "美股科技巨頭與商業模式深度評論",
+      "track": "fresh"
     },
     {
       "name": "Vox",
@@ -108,7 +117,8 @@
       "channel_id": "UCLXo7UDZvByw2ixzpQCufnA",
       "category": "輕鬆有趣長知識",
       "lang": "en",
-      "why": "設計、文化、建築、歷史與生活背後的有趣迷你紀錄片，零綜藝八卦"
+      "why": "設計、文化、建築、歷史與生活背後的有趣迷你紀錄片，零綜藝八卦",
+      "track": "evergreen"
     },
     {
       "name": "Mark Rober",
@@ -116,7 +126,8 @@
       "channel_id": "UCY1kMZp36IQSyNx_9h4mpCg",
       "category": "輕鬆有趣長知識",
       "lang": "en",
-      "why": "前 NASA 工程師的超好玩實體實驗與創意科普，零枯燥"
+      "why": "前 NASA 工程師的超好玩實體實驗與創意科普，零枯燥",
+      "track": "evergreen"
     },
     {
       "name": "閱讀前哨站",
@@ -124,7 +135,8 @@
       "channel_id": "UCYmx5MYnmz5Y_otCrqPvEOw",
       "category": "深度說書",
       "lang": "zh",
-      "why": "結構化深度說書與高效閱讀方法"
+      "why": "結構化深度說書與高效閱讀方法",
+      "track": "evergreen"
     },
     {
       "name": "文森說書",
@@ -132,7 +144,8 @@
       "channel_id": "UCPgGtH2PxZ9xR0ehzQ27FHw",
       "category": "深度說書",
       "lang": "zh",
-      "why": "商業、心理與思考類好書深度精講"
+      "why": "商業、心理與思考類好書深度精講",
+      "track": "evergreen"
     },
     {
       "name": "The Swedish Investor",
@@ -140,7 +153,8 @@
       "channel_id": "UCAeAB8ABXGoGMbXuYPmiu2A",
       "category": "深度說書",
       "lang": "en",
-      "why": "經典投資書與巴菲特／蒙格思維深度拆解"
+      "why": "經典投資書與巴菲特／蒙格思維深度拆解",
+      "track": "evergreen"
     },
     {
       "name": "超級歪 SuperY",
@@ -148,7 +162,8 @@
       "channel_id": "UCAM7yIYvZGYLJR6z6RqLlNw",
       "category": "深度說書",
       "lang": "zh",
-      "why": "結合書籍、哲學、歷史與思想脈絡的高密度長評"
+      "why": "結合書籍、哲學、歷史與思想脈絡的高密度長評",
+      "track": "evergreen"
     },
     {
       "name": "Veritasium",
@@ -156,7 +171,8 @@
       "channel_id": "UCHnyfMqiRRG1u-2MsSQLbXA",
       "category": "歷史與思考框架",
       "lang": "en",
-      "why": "科學直覺、認知盲點與紀錄片級深度專題"
+      "why": "科學直覺、認知盲點與紀錄片級深度專題",
+      "track": "evergreen"
     },
     {
       "name": "Kurzgesagt – In a Nutshell",
@@ -164,7 +180,8 @@
       "channel_id": "UCsXVk37bltHxD1rDPwtNM8Q",
       "category": "歷史與思考框架",
       "lang": "en",
-      "why": "系統思考、科學與哲學的高密度動畫科普"
+      "why": "系統思考、科學與哲學的高密度動畫科普",
+      "track": "evergreen"
     },
     {
       "name": "Wendover Productions",
@@ -172,7 +189,8 @@
       "channel_id": "UC9RM-iSvTu1uPJb8X5yp3EQ",
       "category": "歷史與思考框架",
       "lang": "en",
-      "why": "商業系統、物流與經濟地理背後的底層邏輯"
+      "why": "商業系統、物流與經濟地理背後的底層邏輯",
+      "track": "evergreen"
     },
     {
       "name": "Huberman Lab",
@@ -180,7 +198,8 @@
       "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
       "category": "科學與健康",
       "lang": "en",
-      "why": "史丹佛神經科學與健康實證（長片，先看字幕摘要決定是否聽原片）"
+      "why": "史丹佛神經科學與健康實證（長片，先看字幕摘要決定是否聽原片）",
+      "track": "evergreen"
     },
     {
       "name": "Peter Attia MD",
@@ -188,7 +207,8 @@
       "channel_id": "UC8kGsMa0LygSX9nkBcBH1Sg",
       "category": "科學與健康",
       "lang": "en",
-      "why": "長壽醫學、運動與預防醫學深度討論（長片，適合先看重點）"
+      "why": "長壽醫學、運動與預防醫學深度討論（長片，適合先看重點）",
+      "track": "evergreen"
     },
     {
       "name": "蒼藍鴿的醫學天地",
@@ -196,7 +216,8 @@
       "channel_id": "UCUn77_F5A65HViL9OEvIpLw",
       "category": "科學與健康",
       "lang": "zh",
-      "why": "台灣實證醫學科普、破除健康與保健品迷思"
+      "why": "台灣實證醫學科普、破除健康與保健品迷思",
+      "track": "evergreen"
     },
     {
       "name": "PolyMatter",
@@ -204,7 +225,8 @@
       "channel_id": "UCgNg3vwj3xt7QOrcIDaHdFg",
       "category": "時事深度分析",
       "lang": "en",
-      "why": "零口水的國際地緣政治、產業與經濟深度調查"
+      "why": "零口水的國際地緣政治、產業與經濟深度調查",
+      "track": "fresh"
     },
     {
       "name": "范琪斐的美國時間",
@@ -212,7 +234,8 @@
       "channel_id": "UC2VKL-DkRvXtWkfjMzkYvmw",
       "category": "時事深度分析",
       "lang": "zh",
-      "why": "國際時事脈絡整理與多角度深度對談"
+      "why": "國際時事脈絡整理與多角度深度對談",
+      "track": "fresh"
     },
     {
       "name": "Einzelgänger",
@@ -220,7 +243,8 @@
       "channel_id": "UCybBViio_TH_uiFFDJuz5tg",
       "category": "個人修行",
       "lang": "en",
-      "why": "道家、佛學、斯多葛與內在平靜的極簡哲學實修，零雞湯、零推銷"
+      "why": "道家、佛學、斯多葛與內在平靜的極簡哲學實修，零雞湯、零推銷",
+      "track": "evergreen"
     },
     {
       "name": "楊定一‧全部生命系列",
@@ -228,7 +252,8 @@
       "channel_id": "UCEFnjJl7BoLtAbzpX_ELL-g",
       "category": "個人修行",
       "lang": "zh",
-      "why": "醫學與生物物理博士出身，結合呼吸、靜坐與身心覺察的理性實修"
+      "why": "醫學與生物物理博士出身，結合呼吸、靜坐與身心覺察的理性實修",
+      "track": "evergreen"
     },
     {
       "name": "Daily Stoic",
@@ -236,7 +261,8 @@
       "channel_id": "UCkUaT0T03TJvafYkfATM2Ag",
       "category": "個人修行",
       "lang": "en",
-      "why": "斯多葛日常心性修煉與情緒節制（純實修筆記，周邊業配自動過濾）"
+      "why": "斯多葛日常心性修煉與情緒節制（純實修筆記，周邊業配自動過濾）",
+      "track": "evergreen"
     },
     {
       "name": "Company Man",
@@ -244,7 +270,8 @@
       "channel_id": "UCQMyhrt92_8XM0KgZH6VnRg",
       "category": "企業興衰與傳記",
       "lang": "en",
-      "why": "專講知名企業怎麼起家、壯大到為何沒落的商業興衰史"
+      "why": "專講知名企業怎麼起家、壯大到為何沒落的商業興衰史",
+      "track": "evergreen"
     },
     {
       "name": "Founders Podcast",
@@ -252,7 +279,8 @@
       "channel_id": "UCYOU289oQio3E7jerlJP5Jg",
       "category": "企業興衰與傳記",
       "lang": "en",
-      "why": "精讀歷史頂級企業家與傳奇人物自傳，拆解白手起家與經營底層思維"
+      "why": "精讀歷史頂級企業家與傳奇人物自傳，拆解白手起家與經營底層思維",
+      "track": "evergreen"
     },
     {
       "name": "ColdFusion",
@@ -260,7 +288,8 @@
       "channel_id": "UC4QZ_LsYcvcq7qOsOhpAX4A",
       "category": "企業興衰與傳記",
       "lang": "en",
-      "why": "紀錄片級科技巨頭與大企業崛起、轉折與危機興衰史"
+      "why": "紀錄片級科技巨頭與大企業崛起、轉折與危機興衰史",
+      "track": "evergreen"
     },
     {
       "name": "Asianometry",
@@ -268,7 +297,8 @@
       "channel_id": "UC1LpsuAUaKoMzzJSEt5WImw",
       "category": "企業興衰與傳記",
       "lang": "en",
-      "why": "台灣、日韓與亞洲企業＆半導體硬體產業的深度起落史"
+      "why": "台灣、日韓與亞洲企業＆半導體硬體產業的深度起落史",
+      "track": "evergreen"
     },
     {
       "name": "硅谷101",
@@ -276,7 +306,8 @@
       "channel_id": "UCKV2yWPB3wn0RTZh3cTD8YA",
       "category": "投資與商業",
       "lang": "zh",
-      "why": "類似小Lin说風格的中文深度科技商業史、企業護城河與產業周期解說"
+      "why": "類似小Lin说風格的中文深度科技商業史、企業護城河與產業周期解說",
+      "track": "fresh"
     },
     {
       "name": "Economics Explained",
@@ -284,7 +315,8 @@
       "channel_id": "UCZ4AMrDcNrfy3X6nsU8-rPg",
       "category": "投資與商業",
       "lang": "en",
-      "why": "英文版小Lin说，白話拆解各國經濟興衰、央行政策與商業大局"
+      "why": "英文版小Lin说，白話拆解各國經濟興衰、央行政策與商業大局",
+      "track": "fresh"
     },
     {
       "name": "英雄說書",
@@ -292,7 +324,8 @@
       "channel_id": "UCIpRQFB5af6be62BpQyWbuA",
       "category": "深度說書",
       "lang": "zh",
-      "why": "中文歷史人物傳記與經典故事說書，脈絡清楚且有趣"
+      "why": "中文歷史人物傳記與經典故事說書，脈絡清楚且有趣",
+      "track": "evergreen"
     }
   ]
 }

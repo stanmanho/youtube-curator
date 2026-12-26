@@ -28,6 +28,7 @@ STATE_DIR = ROOT / "state"
 TRANSCRIPTS_DIR = STATE_DIR / "transcripts"
 SEEN_FILE = STATE_DIR / "seen.json"
 LATEST_VIDEOS_FILE = STATE_DIR / "latest_videos.json"
+EVERGREEN_POOL_FILE = STATE_DIR / "evergreen_pool.json"
 OUTPUT_DIR = ROOT / "output"
 DOCS_DIR = ROOT / "docs"
 DIGEST_FILE = DOCS_DIR / "digest_latest.json"
@@ -81,6 +82,86 @@ def save_seen(seen_ids: set[str]) -> None:
         json.dumps({"seen_ids": sorted(seen_ids)}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+
+
+def get_channel_track_map(cfg: dict[str, Any]) -> dict[str, str]:
+    m: dict[str, str] = {}
+    for ch in cfg.get("channels", []):
+        track = ch.get("track", "evergreen")
+        if ch.get("name"):
+            m[ch["name"]] = track
+        if ch.get("handle"):
+            m[ch["handle"]] = track
+    return m
+
+
+def resolve_video_track(v: dict[str, Any], track_map: dict[str, str]) -> str:
+    if v.get("track") in ("fresh", "evergreen"):
+        return v["track"]
+    return track_map.get(v.get("channel", "")) or track_map.get(v.get("handle", "")) or "evergreen"
+
+
+def load_evergreen_pool() -> list[dict[str, Any]]:
+    if not EVERGREEN_POOL_FILE.exists():
+        return []
+    try:
+        data = json.loads(EVERGREEN_POOL_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def save_evergreen_pool(pool: list[dict[str, Any]]) -> None:
+    ensure_dirs()
+    EVERGREEN_POOL_FILE.write_text(
+        json.dumps(pool, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def merge_evergreen_pool(
+    incoming: list[dict[str, Any]],
+    cfg: dict[str, Any],
+    excluded_ids: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    settings = cfg.get("settings", {})
+    max_pool = int(settings.get("max_evergreen_pool", 60))
+    exclude_kw = [k.lower() for k in settings.get("exclude_title_keywords", [])]
+    track_map = get_channel_track_map(cfg)
+    excl = excluded_ids or set()
+
+    by_id: dict[str, dict[str, Any]] = {}
+    for v in load_evergreen_pool():
+        if v.get("video_id"):
+            by_id[v["video_id"]] = dict(v)
+
+    for v in incoming:
+        vid = v.get("video_id")
+        if not vid:
+            continue
+        if resolve_video_track(v, track_map) != "evergreen":
+            continue
+        slim = {k: val for k, val in v.items() if k != "transcript"}
+        slim["track"] = "evergreen"
+        by_id[vid] = slim
+
+    cleaned: list[dict[str, Any]] = []
+    for vid, v in by_id.items():
+        if vid in excl:
+            continue
+        if resolve_video_track(v, track_map) != "evergreen":
+            continue
+        title_lower = (v.get("title") or "").lower()
+        if any(kw in title_lower for kw in exclude_kw):
+            continue
+        v["track"] = "evergreen"
+        cleaned.append(v)
+
+    cleaned.sort(key=lambda x: x.get("published", ""), reverse=True)
+    if max_pool > 0 and len(cleaned) > max_pool:
+        cleaned = cleaned[:max_pool]
+    save_evergreen_pool(cleaned)
+    return cleaned
 
 
 def http_get(url: str, timeout: int = 15) -> str:
@@ -221,6 +302,7 @@ def fetch_channel_rss(
                 "channel": name,
                 "handle": channel.get("handle", ""),
                 "category": channel.get("category", "未分類"),
+                "track": channel.get("track", "evergreen"),
                 "lang": channel.get("lang", ""),
                 "views": views,
                 "thumbnail": thumbnail,
@@ -365,8 +447,10 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     cfg = load_config()
     settings = cfg.get("settings", {})
     github_repo = settings.get("github_repo", "stanmanho/youtube-curator")
-    max_display = int(settings.get("max_display_videos", 15))
+    max_fresh = int(settings.get("max_fresh_videos", 8))
+    max_evergreen_visible = int(settings.get("max_evergreen_visible", 7))
     exclude_kw = [k.lower() for k in settings.get("exclude_title_keywords", [])]
+    track_map = get_channel_track_map(cfg)
 
     if videos is None:
         if LATEST_VIDEOS_FILE.exists():
@@ -377,55 +461,65 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     digest_map, digest_meta = load_digest()
     excluded_ids = set(digest_meta.get("excluded_ids", []))
 
-    merged = []
-    for v in videos:
-        vid = v["video_id"]
-        if vid in excluded_ids:
-            continue
-        title_lower = (v.get("title") or "").lower()
-        if any(kw in title_lower for kw in exclude_kw):
-            continue
-        item = dict(v)
-        item.pop("transcript", None)
-        ai = digest_map.get(vid)
-        if ai:
-            verdict = ai.get("verdict") or ""
-            if ai.get("exclude") or any(w in verdict for w in ("剔除", "不收", "排除")):
+    def enrich_and_filter(raw_list: list[dict[str, Any]], expected_track: str) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        seen_vids: set[str] = set()
+        for v in raw_list:
+            vid = v.get("video_id")
+            if not vid or vid in seen_vids or vid in excluded_ids:
                 continue
-            item["ai"] = ai
-        merged.append(item)
+            if resolve_video_track(v, track_map) != expected_track:
+                continue
+            title_lower = (v.get("title") or "").lower()
+            if any(kw in title_lower for kw in exclude_kw):
+                continue
+            item = dict(v)
+            item.pop("transcript", None)
+            item["track"] = expected_track
+            ai = digest_map.get(vid)
+            if ai:
+                verdict = ai.get("verdict") or ""
+                if ai.get("exclude") or any(w in verdict for w in ("剔除", "不收", "排除")):
+                    continue
+                item["ai"] = ai
+            seen_vids.add(vid)
+            out.append(item)
+        return out
 
-    # 先按發布時間由新到舊（同日依評分）截斷只留最新 max_display（預設 15）支，絕不累積進度壓力
-    merged.sort(
-        key=lambda x: (
-            x.get("published", ""),
-            x.get("ai", {}).get("score", 0),
-        ),
+    # 1. 時效型（fresh）：永遠取最新發布的前 max_fresh（預設 8）支，過期自動汰換、絕不積壓
+    fresh_list = enrich_and_filter(videos, "fresh")
+    fresh_list.sort(
+        key=lambda x: (x.get("published", ""), x.get("ai", {}).get("score", 0)),
         reverse=True,
     )
-    if max_display > 0 and len(merged) > max_display:
-        merged = merged[:max_display]
-
-    # 留下的最新精選再依「高分優先、同分最新」排序，打開最上面就是最精華
-    merged.sort(
-        key=lambda x: (
-            x.get("ai", {}).get("score", 0),
-            x.get("published", ""),
-        ),
+    if max_fresh > 0 and len(fresh_list) > max_fresh:
+        fresh_list = fresh_list[:max_fresh]
+    fresh_list.sort(
+        key=lambda x: (x.get("ai", {}).get("score", 0), x.get("published", "")),
         reverse=True,
     )
 
-    categories = sorted({v["category"] for v in merged})
+    # 2. 常青型（evergreen）：合併持久片庫 evergreen_pool.json + 本次新片，不因過 7 天消失
+    evergreen_sources = list(videos) + load_evergreen_pool()
+    evergreen_pool = enrich_and_filter(evergreen_sources, "evergreen")
+    evergreen_pool.sort(
+        key=lambda x: (x.get("ai", {}).get("score", 0), x.get("published", "")),
+        reverse=True,
+    )
+
+    all_for_cats = fresh_list + evergreen_pool
+    categories = sorted({v["category"] for v in all_for_cats})
     updated_at = digest_meta.get("updated_at") or datetime.now().strftime("%Y-%m-%d %H:%M")
     window_label = digest_meta.get("window", "過去 7 天")
     editor_note = digest_meta.get(
         "editor_note",
-        "零演算法推薦、零 Shorts、零焦慮口水新聞。最多只留最新 15 支精選筆記，不積壓、無追進度壓力。",
+        "零演算法推薦、零 Shorts、零焦慮口水新聞。雙軌設計：上方「時效快訊」保鮮最多 8 支，下方「常青故事與書」每次排 7 支未讀，看過就收掉不再出現。",
     )
     briefing = digest_meta.get("briefing", {})
     academy = digest_meta.get("academy", {})
 
-    data_json = json.dumps(merged, ensure_ascii=False)
+    fresh_json = json.dumps(fresh_list, ensure_ascii=False)
+    evergreen_json = json.dumps(evergreen_pool, ensure_ascii=False)
     cats_json = json.dumps(categories, ensure_ascii=False)
     briefing_json = json.dumps(briefing, ensure_ascii=False)
     academy_json = json.dumps(academy, ensure_ascii=False)
@@ -900,6 +994,34 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     @media (max-width: 720px) {{
       .briefing-grid {{ grid-template-columns: 1fr; }}
     }}
+    .track-block {{ margin-top: 24px; }}
+    .track-head {{
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 12px 2px;
+      padding-left: 11px;
+      border-left: 4px solid #2563eb;
+    }}
+    .track-head.evergreen {{ border-left-color: #b45309; }}
+    .track-head h2 {{ margin: 0; font-size: 17px; color: #0f172a; }}
+    .track-sub {{ font-size: 13px; color: var(--muted); }}
+    .more-box {{
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: #fffdf7;
+      border: 1px dashed #d6c7a9;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--text-soft);
+    }}
     @media (max-width: 600px) {{
       body {{ padding: 14px 11px 72px; }}
       h1 {{ font-size: 20px; }}
@@ -915,10 +1037,10 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       <div class="head-top">
         <div>
           <h1>☀️ 我的每日晨報與 YouTube 精選</h1>
-          <p class="sub">範圍：{html.escape(window_label)}（最多保留最新 {max_display} 支，不積壓進度） ｜ 更新：{html.escape(updated_at)} ｜ 精選影片 <span id="count">0</span> 支</p>
+          <p class="sub">⚡ 時效最新最多 {max_fresh} 支 ＋ 📚 常青配額 {max_evergreen_visible} 支（合計 ≤ {max_fresh + max_evergreen_visible} 支，無積壓壓力） ｜ 更新：{html.escape(updated_at)} ｜ 目前顯示 <span id="count">0</span> 支</p>
         </div>
         <div class="head-actions">
-          <button class="refresh-btn" id="refreshBtn" onclick="triggerRefresh()">🔄 重新整理過去 7 天</button>
+          <button class="refresh-btn" id="refreshBtn" onclick="triggerRefresh()">🔄 重新整理最新清單</button>
           <button class="icon-btn" onclick="openModal()" title="查看更新方式與設定">⚙ 怎麼更新</button>
         </div>
       </div>
@@ -929,10 +1051,25 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     <section class="briefing-section" id="briefingSection"></section>
     <section class="academy-section" id="academySection"></section>
 
-    <div class="block-title">🎬 最新精選影片深度筆記（中＋英・最多保留最新 {max_display} 支，一天輕鬆看完無壓力）</div>
     <div class="controls" id="catControls"></div>
     <div class="controls-row2" id="filterControls"></div>
-    <div class="grid" id="grid"></div>
+
+    <section class="track-block" id="freshSection">
+      <div class="track-head">
+        <h2>⚡ 時效動態・最新市場與經濟解析</h2>
+        <span class="track-sub" id="freshSub">只留最新 {max_fresh} 支・過期自動汰換，不用補舊聞</span>
+      </div>
+      <div class="grid" id="freshGrid"></div>
+    </section>
+
+    <section class="track-block" id="evergreenSection">
+      <div class="track-head evergreen">
+        <h2>📚 常青故事・企業興衰／自傳說書／個人修行</h2>
+        <span class="track-sub" id="evergreenSub">不限上架日・每次排 {max_evergreen_visible} 支未讀，勾「已讀」後永不再顯示</span>
+      </div>
+      <div class="grid" id="evergreenGrid"></div>
+      <div id="evergreenMore"></div>
+    </section>
   </div>
 
   <dialog id="settingsModal">
@@ -942,7 +1079,7 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     <code>幫我整理今天的 YouTube 精選</code><br>
     等 1～2 分鐘重新整理這頁，就會自動更新天氣、美股重點、台灣建設性要聞、輕鬆趣聞與全部完整影片筆記。</p>
     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
-    <p><strong>方式 B（只重抓最新 7 天影片清單，無 AI 摘要）</strong>：<br>
+    <p><strong>方式 B（只重抓最新清單，無 AI 摘要）</strong>：<br>
     系統每天早上 07:30 會自動更新清單；也可點下方前往 GitHub Actions 按 <code>Run workflow</code>（或選填一次只具 Actions 權限的 Token 存在本機瀏覽器，以後按按鈕即可原地觸發）。</p>
     <input type="password" id="ghTokenInput" placeholder="選填：GitHub Token（只存在這台裝置瀏覽器）" />
     <div class="modal-actions">
@@ -954,7 +1091,9 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
   </dialog>
 
   <script>
-    const VIDEOS = {data_json};
+    const FRESH_VIDEOS = {fresh_json};
+    const EVERGREEN_POOL = {evergreen_json};
+    const MAX_EVERGREEN_VISIBLE = {max_evergreen_visible};
     const CATEGORIES = {cats_json};
     const BRIEFING = {briefing_json};
     const ACADEMY = {academy_json};
@@ -969,10 +1108,29 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     let hideDone = true;
     const expandedSet = new Set();
 
-    VIDEOS.forEach(v => {{
+    [...FRESH_VIDEOS, ...EVERGREEN_POOL].forEach(v => {{
       const verdict = v.ai ? (v.ai.verdict || "") : "";
       if (!verdict.includes("跳過")) expandedSet.add(v.video_id);
     }});
+
+    // 本輪常青配額：打開頁面當下鎖定最多 MAX_EVERGREEN_VISIBLE 支未讀，勾掉時真實倒數不打地鼠
+    let evergreenBatchIds = [];
+    function initEvergreenBatch() {{
+      const done = (() => {{
+        try {{ return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]")); }}
+        catch {{ return new Set(); }}
+      }})();
+      evergreenBatchIds = EVERGREEN_POOL
+        .filter(v => !done.has(v.video_id))
+        .slice(0, MAX_EVERGREEN_VISIBLE)
+        .map(v => v.video_id);
+    }}
+    initEvergreenBatch();
+
+    function loadNextEvergreenBatch() {{
+      initEvergreenBatch();
+      render();
+    }}
 
     function esc(s) {{
       return (s || "").replace(/[&<>"']/g, m => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[m]));
@@ -1191,56 +1349,103 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
       `;
     }}
 
+    function matchesFilter(v, done) {{
+      if (selectedCat !== "全部" && v.category !== selectedCat) return false;
+      if (selectedLang !== "all" && v.lang !== selectedLang) return false;
+      if (hideDone && done.has(v.video_id)) return false;
+      if (onlyMust && !(v.ai && (v.ai.verdict || "").includes("必看"))) return false;
+      return true;
+    }}
+
+    function renderCard(v, done) {{
+      const isDone = done.has(v.video_id);
+      const isExpanded = expandedSet.has(v.video_id);
+      const ai = v.ai;
+      const isMust = ai && (ai.verdict || "").includes("必看");
+      const langLabel = v.lang === "zh" ? "中文" : (v.lang === "en" ? "英文" : "");
+      const stars = ai && ai.score ? `<span class="score">${{"★".repeat(ai.score)}}${{'☆'.repeat(5 - ai.score)}}</span>` : "";
+      const oneLiner = ai && ai.one_liner ? `<div class="one-liner">💡 ${{esc(ai.one_liner)}}</div>` : "";
+      return `
+        <article class="card ${{isMust ? 'must-card' : ''}} ${{isDone ? 'done' : ''}}">
+          <div class="top-row">
+            <span class="badge badge-cat">${{esc(v.category)}}</span>
+            ${{langLabel ? `<span class="badge badge-lang">${{langLabel}}</span>` : ""}}
+            ${{verdictBadge(ai)}}
+            ${{stars}}
+            <span>${{esc(v.channel)}}</span>
+            <span>· ${{esc(v.published_date)}}</span>
+            <span>· ${{(v.views || 0).toLocaleString()}} 次觀看</span>
+          </div>
+          <a class="title" href="${{esc(v.url)}}" target="_blank" rel="noopener">${{esc(v.title)}}</a>
+          ${{oneLiner}}
+          <div class="${{isExpanded ? '' : 'collapsed-body'}}">
+            ${{renderNotes(ai, v)}}
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="toggleExpand('${{v.video_id}}')">${{isExpanded ? '▲ 收合完整筆記' : '▼ 展開完整筆記'}}</button>
+            <a class="btn btn-primary" href="${{esc(v.url)}}" target="_blank" rel="noopener">看原片 ↗</a>
+            <button class="btn" onclick="toggleDone('${{v.video_id}}')">${{isDone ? '↺ 恢復未讀' : '✓ 已讀 / 收掉'}}</button>
+          </div>
+        </article>
+      `;
+    }}
+
     function render() {{
       renderBriefing();
       renderAcademy();
       renderControls();
       const done = getDoneSet();
-      const list = VIDEOS.filter(v => {{
-        if (selectedCat !== "全部" && v.category !== selectedCat) return false;
-        if (selectedLang !== "all" && v.lang !== selectedLang) return false;
-        if (hideDone && done.has(v.video_id)) return false;
-        if (onlyMust && !(v.ai && (v.ai.verdict || "").includes("必看"))) return false;
-        return true;
-      }});
-      document.getElementById("count").textContent = list.length;
-      const grid = document.getElementById("grid");
-      if (!list.length) {{
-        grid.innerHTML = '<div class="empty">這批都看完了！關掉網頁去忙更有價值的事吧。</div>';
-        return;
+
+      // 1. 時效動態區
+      const freshList = FRESH_VIDEOS.filter(v => matchesFilter(v, done));
+      const freshGrid = document.getElementById("freshGrid");
+      const freshSec = document.getElementById("freshSection");
+      const hasAnyFreshInFilter = selectedCat === "全部" || FRESH_VIDEOS.some(v => v.category === selectedCat);
+      freshSec.style.display = hasAnyFreshInFilter ? "" : "none";
+      if (freshList.length) {{
+        freshGrid.innerHTML = freshList.map(v => renderCard(v, done)).join("");
+      }} else {{
+        freshGrid.innerHTML = '<div class="empty">這批時效快訊都看完了！最新動態已掌握。</div>';
       }}
-      grid.innerHTML = list.map(v => {{
-        const isDone = done.has(v.video_id);
-        const isExpanded = expandedSet.has(v.video_id);
-        const ai = v.ai;
-        const isMust = ai && (ai.verdict || "").includes("必看");
-        const langLabel = v.lang === "zh" ? "中文" : (v.lang === "en" ? "英文" : "");
-        const stars = ai && ai.score ? `<span class="score">${{"★".repeat(ai.score)}}${{'☆'.repeat(5 - ai.score)}}</span>` : "";
-        const oneLiner = ai && ai.one_liner ? `<div class="one-liner">💡 ${{esc(ai.one_liner)}}</div>` : "";
-        return `
-          <article class="card ${{isMust ? 'must-card' : ''}} ${{isDone ? 'done' : ''}}">
-            <div class="top-row">
-              <span class="badge badge-cat">${{esc(v.category)}}</span>
-              ${{langLabel ? `<span class="badge badge-lang">${{langLabel}}</span>` : ""}}
-              ${{verdictBadge(ai)}}
-              ${{stars}}
-              <span>${{esc(v.channel)}}</span>
-              <span>· ${{esc(v.published_date)}}</span>
-              <span>· ${{(v.views || 0).toLocaleString()}} 次觀看</span>
-            </div>
-            <a class="title" href="${{esc(v.url)}}" target="_blank" rel="noopener">${{esc(v.title)}}</a>
-            ${{oneLiner}}
-            <div class="${{isExpanded ? '' : 'collapsed-body'}}">
-              ${{renderNotes(ai, v)}}
-            </div>
-            <div class="actions">
-              <button class="btn" onclick="toggleExpand('${{v.video_id}}')">${{isExpanded ? '▲ 收合完整筆記' : '▼ 展開完整筆記'}}</button>
-              <a class="btn btn-primary" href="${{esc(v.url)}}" target="_blank" rel="noopener">看原片 ↗</a>
-              <button class="btn" onclick="toggleDone('${{v.video_id}}')">${{isDone ? '↺ 恢復未讀' : '✓ 已讀 / 收掉'}}</button>
-            </div>
-          </article>
+
+      // 2. 常青故事區（鎖定本輪配額，不打地鼠；若切換特定分類或顯示已讀則直接檢視該範圍）
+      const batchSet = new Set(evergreenBatchIds);
+      const isDefaultView = (selectedCat === "全部" && selectedLang === "all" && !onlyMust && hideDone);
+      const evergreenSource = isDefaultView
+        ? EVERGREEN_POOL.filter(v => batchSet.has(v.video_id))
+        : EVERGREEN_POOL;
+      const evergreenList = evergreenSource.filter(v => matchesFilter(v, done));
+
+      const evGrid = document.getElementById("evergreenGrid");
+      const evSec = document.getElementById("evergreenSection");
+      const evMore = document.getElementById("evergreenMore");
+      const hasAnyEvInFilter = selectedCat === "全部" || EVERGREEN_POOL.some(v => v.category === selectedCat);
+      evSec.style.display = hasAnyEvInFilter ? "" : "none";
+
+      // 計算常青庫裡「這輪以外」還有幾支未讀存貨
+      const reserveUnread = EVERGREEN_POOL.filter(v => !done.has(v.video_id) && !batchSet.has(v.video_id)).length;
+      const totalUnreadEv = EVERGREEN_POOL.filter(v => !done.has(v.video_id)).length;
+      document.getElementById("evergreenSub").textContent =
+        `不限上架日・每次排 ${{MAX_EVERGREEN_VISIBLE}} 支未讀，勾「已讀」後永不再顯示（常青庫未讀共 ${{totalUnreadEv}} 支）`;
+
+      if (evergreenList.length) {{
+        evGrid.innerHTML = evergreenList.map(v => renderCard(v, done)).join("");
+      }} else {{
+        evGrid.innerHTML = '<div class="empty">🎉 這批常青精選都看完了！休息一下，想再看時再領下一批。</div>';
+      }}
+
+      if (isDefaultView && reserveUnread > 0) {{
+        evMore.innerHTML = `
+          <div class="more-box">
+            <span>📚 常青庫裡還有 <strong>${{reserveUnread}}</strong> 支未讀好故事（看過的已永久收起，不急著一次看完）</span>
+            <button class="btn" onclick="loadNextEvergreenBatch()">＋ 領取下一批（最多 ${{MAX_EVERGREEN_VISIBLE}} 支）</button>
+          </div>
         `;
-      }}).join("");
+      }} else {{
+        evMore.innerHTML = "";
+      }}
+
+      document.getElementById("count").textContent = freshList.length + evergreenList.length;
     }}
 
     render();
@@ -1288,14 +1493,26 @@ def cmd_fetch(args: argparse.Namespace) -> int:
         if config_dirty:
             save_config(cfg)
 
-    since_dt = datetime.now(timezone.utc) - timedelta(days=days)
+    now_utc = datetime.now(timezone.utc)
+    since_fresh = now_utc - timedelta(days=days)
+    evergreen_days = max(days, int(settings.get("evergreen_lookback_days", 30)))
+    since_evergreen = now_utc - timedelta(days=evergreen_days)
     seen = set() if args.all else load_seen()
     all_videos: list[dict[str, Any]] = []
 
-    print(f"\n正在從 {len(channels)} 個精選頻道抓取過去 {days} 天新片（自動跳過 Shorts）...")
+    print(
+        f"\n正在從 {len(channels)} 個精選頻道抓取新片（時效型過去 {days} 天／常青型過去 {evergreen_days} 天，自動跳過 Shorts）..."
+    )
     with ThreadPoolExecutor(max_workers=8) as ex:
         futs = [
-            ex.submit(fetch_channel_rss, c, since_dt, max_per, skip_shorts, exclude_kw)
+            ex.submit(
+                fetch_channel_rss,
+                c,
+                since_fresh if c.get("track") == "fresh" else since_evergreen,
+                max_per,
+                skip_shorts,
+                exclude_kw,
+            )
             for c in channels
         ]
         for fut in as_completed(futs):
@@ -1326,10 +1543,14 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     slim = [{k: val for k, val in v.items() if k != "transcript"} for v in all_videos]
     LATEST_VIDEOS_FILE.write_text(json.dumps(slim, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    _, digest_meta = load_digest()
+    excluded_ids = set(digest_meta.get("excluded_ids", []))
+    pool = merge_evergreen_pool(slim, cfg, excluded_ids)
+
     inbox_path = write_inbox_markdown(all_videos, days)
     html_path = render_html(all_videos)
 
-    print(f"\n完成！共整理 {len(all_videos)} 支精選新片（過去 {days} 天）：")
+    print(f"\n完成！共整理 {len(all_videos)} 支精選新片（常青片庫累計 {len(pool)} 支）：")
     print(f"  - AI 審片素材：{inbox_path}")
     print(f"  - 公開網站頁面：{html_path}")
     return 0
