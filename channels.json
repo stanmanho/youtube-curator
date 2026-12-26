@@ -54,7 +54,7 @@
     ],
     "max_fresh_videos": 8,
     "max_evergreen_visible": 7,
-    "max_evergreen_pool": 60
+    "max_evergreen_pool": 120
   },
   "channels": [
     {
