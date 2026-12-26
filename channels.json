@@ -1,7 +1,7 @@
 {
   "settings": {
     "default_days": 7,
-    "max_per_channel": 3,
+    "max_per_channel": 2,
     "max_display_videos": 15,
     "github_repo": "stanmanho/youtube-curator",
     "skip_shorts": true,
@@ -237,6 +237,62 @@
       "category": "個人修行",
       "lang": "en",
       "why": "斯多葛日常心性修煉與情緒節制（純實修筆記，周邊業配自動過濾）"
+    },
+    {
+      "name": "Company Man",
+      "handle": "@companyman114",
+      "channel_id": "UCQMyhrt92_8XM0KgZH6VnRg",
+      "category": "企業興衰與傳記",
+      "lang": "en",
+      "why": "專講知名企業怎麼起家、壯大到為何沒落的商業興衰史"
+    },
+    {
+      "name": "Founders Podcast",
+      "handle": "@FoundersPodcast",
+      "channel_id": "UCYOU289oQio3E7jerlJP5Jg",
+      "category": "企業興衰與傳記",
+      "lang": "en",
+      "why": "精讀歷史頂級企業家與傳奇人物自傳，拆解白手起家與經營底層思維"
+    },
+    {
+      "name": "ColdFusion",
+      "handle": "@ColdFusion",
+      "channel_id": "UC4QZ_LsYcvcq7qOsOhpAX4A",
+      "category": "企業興衰與傳記",
+      "lang": "en",
+      "why": "紀錄片級科技巨頭與大企業崛起、轉折與危機興衰史"
+    },
+    {
+      "name": "Asianometry",
+      "handle": "@Asianometry",
+      "channel_id": "UC1LpsuAUaKoMzzJSEt5WImw",
+      "category": "企業興衰與傳記",
+      "lang": "en",
+      "why": "台灣、日韓與亞洲企業＆半導體硬體產業的深度起落史"
+    },
+    {
+      "name": "硅谷101",
+      "handle": "@TheValley101",
+      "channel_id": "UCKV2yWPB3wn0RTZh3cTD8YA",
+      "category": "投資與商業",
+      "lang": "zh",
+      "why": "類似小Lin说風格的中文深度科技商業史、企業護城河與產業周期解說"
+    },
+    {
+      "name": "Economics Explained",
+      "handle": "@EconomicsExplained",
+      "channel_id": "UCZ4AMrDcNrfy3X6nsU8-rPg",
+      "category": "投資與商業",
+      "lang": "en",
+      "why": "英文版小Lin说，白話拆解各國經濟興衰、央行政策與商業大局"
+    },
+    {
+      "name": "英雄說書",
+      "handle": "@Herostory",
+      "channel_id": "UCIpRQFB5af6be62BpQyWbuA",
+      "category": "深度說書",
+      "lang": "zh",
+      "why": "中文歷史人物傳記與經典故事說書，脈絡清楚且有趣"
     }
   ]
 }
