@@ -1,0 +1,44 @@
+name: Refresh Last 7 Days YouTube Feed
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "抓取過去幾天的更新（預設 7 天）"
+        required: false
+        default: "7"
+  schedule:
+    # 每天台灣時間早上 07:30 (UTC 23:30) 自動抓過去 7 天最新影片清單
+    - cron: "30 23 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch last 7 days videos (RSS) and rebuild public site
+        run: |
+          DAYS="${{ github.event.inputs.days || '7' }}"
+          python3 curator.py fetch --days "$DAYS" --no-transcript --all
+
+      - name: Commit and push updated site if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ state/latest_videos.json channels.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: refresh last 7 days YouTube feed"
+            git push
+          fi

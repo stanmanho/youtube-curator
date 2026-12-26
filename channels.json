@@ -1,0 +1,159 @@
+{
+  "settings": {
+    "default_days": 7,
+    "max_per_channel": 3,
+    "github_repo": "stanmanho/youtube-curator",
+    "skip_shorts": true,
+    "exclude_title_keywords": [
+      "#shorts",
+      "#short",
+      "預告",
+      "trailer",
+      "teaser",
+      "live stream",
+      "直播精華",
+      "限時優惠"
+    ],
+    "preferred_transcript_langs": [
+      "zh-Hant",
+      "zh-TW",
+      "zh-HK",
+      "zh-Hans",
+      "zh-CN",
+      "zh",
+      "en",
+      "en-US",
+      "en-GB"
+    ]
+  },
+  "channels": [
+    {
+      "name": "Acquired",
+      "handle": "@AcquiredFM",
+      "channel_id": "UCyFqFYfTW2VoIQKylJ04Rtw",
+      "category": "投資與商業",
+      "lang": "en",
+      "why": "世界級企業史與商業模式深度拆解（長片，極適合先看重點摘要再挑著聽）"
+    },
+    {
+      "name": "Patrick Boyle",
+      "handle": "@PBoyle",
+      "channel_id": "UCASM0cgfkJxQ1ICmRilfHLw",
+      "category": "投資與商業",
+      "lang": "en",
+      "why": "前避險基金經理的金融商業深度分析，冷靜且資訊密度高"
+    },
+    {
+      "name": "The Plain Bagel",
+      "handle": "@ThePlainBagel",
+      "channel_id": "UCFCEuCsyWP0YkP3CZ3Mr01Q",
+      "category": "投資與商業",
+      "lang": "en",
+      "why": "理性投資基礎與破除市場流行迷思"
+    },
+    {
+      "name": "小Lin说",
+      "handle": "@xiao_lin_shuo",
+      "channel_id": "UCilwQlk62k1z7aUEZPOB6yw",
+      "category": "投資與商業",
+      "lang": "zh",
+      "why": "宏觀經濟、企業興衰與金融事件白話深度解析"
+    },
+    {
+      "name": "閱讀前哨站",
+      "handle": "@readingoutpost",
+      "channel_id": "UCYmx5MYnmz5Y_otCrqPvEOw",
+      "category": "深度說書",
+      "lang": "zh",
+      "why": "結構化深度說書與高效閱讀方法"
+    },
+    {
+      "name": "文森說書",
+      "handle": "@vincent_reading",
+      "channel_id": "UCPgGtH2PxZ9xR0ehzQ27FHw",
+      "category": "深度說書",
+      "lang": "zh",
+      "why": "商業、心理與思考類好書深度精講"
+    },
+    {
+      "name": "The Swedish Investor",
+      "handle": "@TheSwedishInvestor",
+      "channel_id": "UCAeAB8ABXGoGMbXuYPmiu2A",
+      "category": "深度說書",
+      "lang": "en",
+      "why": "經典投資書與巴菲特／蒙格思維深度拆解"
+    },
+    {
+      "name": "超級歪 SuperY",
+      "handle": "@superycinema",
+      "channel_id": "UCAM7yIYvZGYLJR6z6RqLlNw",
+      "category": "深度說書",
+      "lang": "zh",
+      "why": "結合書籍、哲學、歷史與思想脈絡的高密度長評"
+    },
+    {
+      "name": "Veritasium",
+      "handle": "@veritasium",
+      "channel_id": "UCHnyfMqiRRG1u-2MsSQLbXA",
+      "category": "歷史與思考框架",
+      "lang": "en",
+      "why": "科學直覺、認知盲點與紀錄片級深度專題"
+    },
+    {
+      "name": "Kurzgesagt – In a Nutshell",
+      "handle": "@kurzgesagt",
+      "channel_id": "UCsXVk37bltHxD1rDPwtNM8Q",
+      "category": "歷史與思考框架",
+      "lang": "en",
+      "why": "系統思考、科學與哲學的高密度動畫科普"
+    },
+    {
+      "name": "Wendover Productions",
+      "handle": "@Wendoverproductions",
+      "channel_id": "UC9RM-iSvTu1uPJb8X5yp3EQ",
+      "category": "歷史與思考框架",
+      "lang": "en",
+      "why": "商業系統、物流與經濟地理背後的底層邏輯"
+    },
+    {
+      "name": "Huberman Lab",
+      "handle": "@hubermanlab",
+      "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+      "category": "科學與健康",
+      "lang": "en",
+      "why": "史丹佛神經科學與健康實證（長片，先看字幕摘要決定是否聽原片）"
+    },
+    {
+      "name": "Peter Attia MD",
+      "handle": "@PeterAttiaMD",
+      "channel_id": "UC8kGsMa0LygSX9nkBcBH1Sg",
+      "category": "科學與健康",
+      "lang": "en",
+      "why": "長壽醫學、運動與預防醫學深度討論（長片，適合先看重點）"
+    },
+    {
+      "name": "蒼藍鴿的醫學天地",
+      "handle": "@bluepigeon0810",
+      "channel_id": "UCUn77_F5A65HViL9OEvIpLw",
+      "category": "科學與健康",
+      "lang": "zh",
+      "why": "台灣實證醫學科普、破除健康與保健品迷思"
+    },
+    {
+      "name": "PolyMatter",
+      "handle": "@PolyMatter",
+      "channel_id": "UCgNg3vwj3xt7QOrcIDaHdFg",
+      "category": "時事深度分析",
+      "lang": "en",
+      "why": "零口水的國際地緣政治、產業與經濟深度調查"
+    },
+    {
+      "name": "范琪斐的美國時間",
+      "handle": "@fanamericantime",
+      "channel_id": "UC2VKL-DkRvXtWkfjMzkYvmw",
+      "category": "時事深度分析",
+      "lang": "zh",
+      "why": "國際時事脈絡整理與多角度深度對談"
+    }
+  ]
+}

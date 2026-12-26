@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="YT 精選筆記" />
+  <title>私人 YouTube 精選筆記｜看完摘要就不用滑廢片</title>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --surface: #151a23;
+      --surface-2: #1c2330;
+      --border: #283142;
+      --text: #eef2f7;
+      --text-soft: #cbd5e1;
+      --muted: #8b98ad;
+      --accent: #60a5fa;
+      --must: #22c55e;
+      --summary: #f59e0b;
+      --skip: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 20px 14px 80px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+    }
+    .head-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: 0.2px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0; }
+    .head-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .refresh-btn {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 10px rgba(37,99,235,0.3);
+    }
+    .refresh-btn:hover { filter: brightness(1.08); }
+    .refresh-btn:disabled { opacity: 0.6; cursor: wait; }
+    .icon-btn {
+      background: var(--surface);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--accent); color: #fff; }
+    .status-bar {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      background: #132033;
+      border: 1px solid #264268;
+      color: #bfdbfe;
+    }
+    .status-bar.show { display: block; }
+    .editor-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #121822;
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--text-soft);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .controls-row2 {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+    .pill {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--text); }
+    .pill.active { background: var(--accent); color: #07111e; border-color: var(--accent); font-weight: 650; }
+    .pill.must-active { background: var(--must); color: #052010; border-color: var(--must); font-weight: 650; }
+    .grid { display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 18px 16px;
+      transition: border-color 0.15s, opacity 0.2s;
+    }
+    .card.must-card { border-color: rgba(34,197,94,0.38); }
+    .card.done { opacity: 0.45; }
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .badge-cat { background: #222b3b; color: #cbd5e1; }
+    .badge-lang { background: #1e293b; color: #93c5fd; }
+    .badge-must { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }
+    .badge-summary { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+    .badge-skip { background: rgba(100,116,139,0.2); color: #94a3b8; }
+    .score { color: #fde047; font-weight: 600; letter-spacing: 1px; }
+    .title {
+      font-size: 18.5px;
+      font-weight: 700;
+      margin: 4px 0 10px;
+      color: #fff;
+      text-decoration: none;
+      display: block;
+      line-height: 1.4;
+    }
+    .title:hover { color: var(--accent); }
+    .one-liner {
+      font-size: 14.5px;
+      color: #bfdbfe;
+      background: rgba(96,165,250,0.09);
+      border: 1px solid rgba(96,165,250,0.18);
+      padding: 10px 13px;
+      border-radius: 10px;
+      margin: 0 0 12px;
+      font-weight: 500;
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .notes-list li {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 14.5px;
+      color: #e2e8f0;
+      border-left: 3px solid #3b82f6;
+    }
+    .note-heading {
+      display: block;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+    .framework-box {
+      margin-top: 12px;
+      padding: 11px 13px;
+      background: rgba(34,197,94,0.08);
+      border: 1px solid rgba(34,197,94,0.22);
+      border-radius: 10px;
+      font-size: 14px;
+      color: #dcfce7;
+    }
+    .why-box {
+      margin-top: 10px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .desc {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 8px 0 10px;
+    }
+    .actions {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #202836;
+      color: var(--text);
+    }
+    .btn-primary { background: var(--accent); color: #06101e; border-color: var(--accent); }
+    .btn:hover { filter: brightness(1.08); }
+    .collapsed-body { display: none; }
+    .empty { text-align: center; padding: 48px 16px; color: var(--muted); }
+    dialog {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 480px;
+      width: calc(100% - 28px);
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.72); }
+    dialog h3 { margin: 0 0 10px; font-size: 17px; }
+    dialog p { font-size: 13.5px; color: var(--text-soft); margin: 8px 0; }
+    dialog input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: #fff;
+      font-size: 14px;
+      margin: 8px 0 12px;
+    }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    @media (max-width: 600px) {
+      body { padding: 14px 12px 72px; }
+      h1 { font-size: 20px; }
+      .card { padding: 15px 14px; }
+      .title { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="head-top">
+        <div>
+          <h1>私人 YouTube 精選筆記</h1>
+          <p class="sub">範圍：過去 7 天（2026-12-19 ~ 2026-12-26） ｜ 更新：2026-12-26 08:35 ｜ 顯示 <span id="count">0</span> 支</p>
+        </div>
+        <div class="head-actions">
+          <button class="refresh-btn" id="refreshBtn" onclick="triggerRefresh()">🔄 重新整理過去 7 天</button>
+          <button class="icon-btn" onclick="openModal()" title="設定自動觸發更新">⚙ 設定</button>
+        </div>
+      </div>
+      <div class="status-bar" id="statusBar"></div>
+      <div class="editor-note">過去 7 天從 16 個精選中英文頻道抓出 12 支新片（已過濾 Shorts）。每張卡片都已從完整字幕整理成「看完就不用點開原片」的深度筆記；其中 2 支含金量極高標為「必看原片」，8 支看完整筆記即可吸收全部精華，2 支純閒聊／帶課業配可直接跳過。</div>
+    </header>
+
+    <div class="controls" id="catControls"></div>
+    <div class="controls-row2" id="filterControls"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <dialog id="settingsModal">
+    <h3>🔄 重新整理過去 7 天更新設定</h3>
+    <p><strong>方式 A（推薦・深度完整 AI 筆記，0 費用）</strong>：<br>
+    直接打開手機或電腦的 <strong>Antigravity App / Web</strong>，說一句：<br>
+    <code>幫我整理今天的 YouTube 精選</code><br>
+    AI 會抓最新 7 天字幕、寫完「看完不用看片」等級的筆記，1 分鐘內自動更新這個網址。</p>
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+    <p><strong>方式 B（點網頁按鈕直接重抓過去 7 天最新影片清單）</strong>：<br>
+    可直接點下方前往 GitHub Actions 按 <code>Run workflow</code>；或者填入一次僅具 <code>Actions: Read & Write</code> 權限的 GitHub Personal Access Token（僅存在你這台裝置的瀏覽器，不上傳），以後按按鈕就能原地觸發更新。</p>
+    <input type="password" id="ghTokenInput" placeholder="選填：ghp_... 或 github_pat_...（只存在本機瀏覽器）" />
+    <div class="modal-actions">
+      <a class="btn" href="https://github.com/stanmanho/youtube-curator/actions/workflows/refresh.yml" target="_blank" rel="noopener">前往 GitHub Actions ↗</a>
+      <button class="btn" onclick="clearToken()">清除 Token</button>
+      <button class="btn btn-primary" onclick="saveToken()">儲存設定</button>
+      <button class="btn" onclick="closeModal()">關閉</button>
+    </div>
+  </dialog>
+
+  <script>
+    const VIDEOS = [{"video_id": "jwArGSpUHZk", "title": "China Makes Everything and Buys Nothing", "url": "https://www.youtube.com/watch?v=jwArGSpUHZk", "published": "2026-12-20T14:24:28+00:00", "published_date": "2026-12-20", "channel": "Patrick Boyle", "handle": "@PBoyle", "category": "投資與商業", "lang": "en", "views": 1376576, "thumbnail": "https://i3.ytimg.com/vi/jwArGSpUHZk/hqdefault.jpg", "description": "They can't harm you, if they can't find you! Use code boyle at the link below and get 60% off an annual plan: https://incogni.com/boyle\n\nChina's trade surplus is heading for another record, after 1.16 trillion dollars in the first 11 months of 2026, while its domestic economy stalls. In this video, Patrick Boyle asks what China still wants to buy from the rest of the world, and how a surplus this big ends.\n\nExports jumped 30 percent in November, even as car sales inside China fell 23 percent, household borrowing shrank, and bond yields hit record lows. History offers four ways out of a trade surplus like this: rebalancing toward domestic consumption, letting the currency rise (and why Beijing still fears another Plaza Accord), the rest of the world putting up trade barriers, or hoarding foreign assets and lending customers the money to keep buying, as France and the United States did before the Great Depression.\n\nDrawing on work by Michael Pettis, Brad Setser, Robin Harding, and the IM", "transcript_status": "cached", "ai": {"video_id": "jwArGSpUHZk", "score": 5, "verdict": "必看原片", "one_liner": "中國 2026 前 11 個月出口突破 4 兆美元、順差達 1.16 兆卻幾乎不再向世界買東西；歷史上解決巨額順差只有 4 條路，而最先到來的將是全球「管理貿易」圍牆。", "sections": [{"heading": "1. 「飛雁理論」破滅：中國不是產業升級，而是從低階到高階全包", "detail": "傳統經濟學預期中國工資上升後會把紡織、低端製造交棒給越南或孟加拉（像日韓台當年）。現實相反：中國一邊造人形機器人與無燈工廠，一邊仍供應全球 60% 假髮與大量快時尚成衣。中國僅占全球 GDP 17%，卻吃下全球近 1/3 的製造業附加價值（超過美、日、德總和），2026 年甚至首度出現賣給德國的機械比德國賣給中國還多。"}, {"heading": "2. 嚴重產能過剩＋內需熄火的三重結構陷阱", "detail": "中國汽車年產能超過 6,000 萬輛，但本土年銷不到 2,000 萬輛，11 月國內車市大跌 23% 同時出口暴增 47%。民眾死不花錢源自三重鎖死：① 房價自高點跌約 22%，居民財富縮水且 2026 年首度出現家庭貸款淨縮減（還掉 1.8 兆人民幣）；② 社保薄弱（農村基礎養老金月約 24 美元）且個人所得稅僅占 GDP 1.2%，政府把錢投工廠而非家戶口袋；③「保就業」讓國銀不斷展期救虧損工廠（工業企業虧損比例高達 32%），不倒閉就只能殺價出口，國民儲蓄率高達 GDP 的 43%。連奢侈品都失靈：LVMH 兩年內在中國關掉約 400 家門市，年輕人嘲笑名牌是「智商稅」。"}, {"heading": "3. 出路一＆二為何短期走不通：內需再平衡太痛、實質匯率反貶", "detail": "① 內需再平衡：學者 Michael Pettis 指出，要提高消費就必須把所得從企業移回家庭，這會直接推高企業成本、拖慢成長並引發失業（像 1986 年後日本花 20 年調整，製造業市佔大縮 60%），且中國地方政府隱性債約 9 兆美元（占 GDP 43%），財政緩衝遠不如當年的東京。② 匯率升值：人民幣名目雖升約 10%，但歐美高通膨＋中國連三年通縮，導致中國「實質匯率」在 2022–2026 年反跌 14%！IMF 模型估計人民幣被低估 21%～30%，國有銀行系統過去一年更買入約 6,000 億美元壓抑升值，因北京仍把 1985 年日本《廣場協議》視為美國陷阱（其實日本失落主因是事後猛降息吹出房股泡沫，而非升值本身）。"}, {"heading": "4. 出路三＆四：歐美「殺手開關」圍牆 vs 囤黃金與放貸給窮國", "detail": "③ 貿易壁壘正在成形：美國直接自中國進口雖降 40%，但多靠轉口繞道，美方正針對 14 國過剩產能加稅；更關鍵是最後開放市場歐洲已翻臉——歐盟對中逆差每日逾 10 億歐元，德國每月流失 1～1.5 萬製造業職位，布魯塞爾已談成中國混動車配額（年上限 35 萬輛）並端出「Kill Switch」快速關稅工具（只是歐洲在電網逆變器 70% 仍依賴中國，脫鉤很尷尬）。④ 持續囤海外資產與黃金：中國官方＋國銀「影子外匯存底」逼近 6～9 兆美元，但又不放心美元債，於是連買 25 個月黃金（官方儲備升至 2,455 噸，超法意居全球第三），並透過一帶一路借錢給開發中國家買中國貨——這重演了 1928–1932 法國吸乾全球黃金釀成通縮大蕭條，以及 1920 年代美國瘋狂放貸給買家最後引爆違約潮的歷史警訊。"}, {"heading": "5. 結局預測：外牆與矽谷 AI 降溫會最先逼出轉折", "detail": "逆差國的政治耐性永遠比順差國先耗盡（歐盟光是汽車鏈就撐住 1,300 萬就業）。花旗數據顯示，AI 相關產品竟占今年中國出口的 28%、貢獻近 12 個百分點出口成長——諷刺的是，高喊自主可控的成長引擎正高度依賴矽谷資料中心預算。一旦歐美配額圍牆全面築起或 AI 資本開支放緩，北京勢必被迫面對延宕多年的家庭所得再平衡與壞帳清理。"}], "takeaway_framework": "判斷宏觀失衡的萬用四象限：當一國出現極端貿易順差，歷史上只有 4 條路——內部轉消費、匯率升值、對手築高牆、或借錢給窮買家＋囤黃金。看哪一條的「政治痛點」先爆炸，就知道轉折從哪裡來。", "why_watch": "看完上面 5 點其實已經吸收 95% 論證與數據；推薦列為「必看原片」是因為 Patrick Boyle 的英式冷面幽默、圖表節奏與歷史類比極為精彩，值得花 20 分鐘當頂級總經紀錄片欣賞。"}}, {"video_id": "Zy3lELgA8RQ", "title": "中國攻佔台北三步驟？斷台灣網路反而不利認知作戰？ft. 淡江戰略所 揭仲 | 斐姨所思【阿姨想知道】 EP331", "url": "https://www.youtube.com/watch?v=Zy3lELgA8RQ", "published": "2026-12-22T12:00:08+00:00", "published_date": "2026-12-22", "channel": "范琪斐的美國時間", "handle": "@fanamericantime", "category": "時事深度分析", "lang": "zh", "views": 104906, "thumbnail": "https://i3.ytimg.com/vi/Zy3lELgA8RQ/hqdefault.jpg", "description": "【本集內容】\n00:49 值班小道士 媒樂蒂\n02:46 共軍拿下台北的意義是什麼？\n06:07 淡江大橋有利共軍進軍台北？\n15:56 共軍如何逼台北投降？要認知作戰就無法切斷網路？\n23:32 那我們該怎麼防衛台北？捷運台鐵高鐵將是守備弱點？\n27:45 網站被駭比認知作戰更可怕？駭客要抓資安人員也要查？\n34:58 全社會韌性演習內容太理想？ \n39:40 台北市缺乏大型避難設施？\n42:40 買兩億鎂無人機是當盤子嗎？無人機條例朝野各退了一步？\n51:10 takeaway\n\n＊本集錄影時間為 2026/9/15\n\n#中国 #解放軍 #淡江大橋 #國軍 #國防 \n\n歡迎每月一杯手搖飲的錢加入頻道會員，支持【范琪斐的美國時間】維持財務獨立，暢所欲言！\n👉https://www.youtube.com/channel/UC2VKL-DkRvXtWkfjMzkYvmw/join\n\n追蹤《#范琪斐的美國時間》掌握全球脈動\n👉https://www.facebook.com/fanamericantime\n斐姨所思Podcast\n👉https://open.firstory.me/user/feiyi/platforms\n陪我走一段Podcast\n👉https://open.firstory.me/user/accompany/platforms\n\n頻道合作＆影片授權信箱：fanchifei@gmail.com\n｜未經同意，請勿轉載｜", "transcript_status": "cached", "ai": {"video_id": "Zy3lELgA8RQ", "score": 4, "verdict": "看這張筆記就夠", "one_liner": "軍事學者揭仲拆解 RAND 報告：共軍最想打的是「拿下而非打爛台北」的失能作戰三步驟，點破淡江大橋防務難題、戰時政府網站遭駭的隱形風險，以及台灣演習過於理想化的盲點。", "sections": [{"heading": "1. 為什麼解放軍戰略高度執著「速取台北」？", "detail": "雙北集結約 650 萬人口（近全台 1/3），承平時期國軍一半地面主力駐守北部作戰區，且台北是衡山指揮所核心大腦。若快速拿下台北，不但癱瘓聯合作戰指管神經、重擊全島民心，更意圖製造「既成事實」，讓美國在干預前猶豫是否已來不及或代價過高。"}, {"heading": "2. 淡江大橋改寫北岸防線＋「大城市失能作戰」三步驟", "detail": "過去國軍守住淡水河口與關渡大橋，能迫使登陸共軍往東走南岸密集都會區打泥淖城鎮戰；但淡江大橋通車後，若桃園觀音—八里紅色海灘失守，共軍可直接經西濱過橋進沙崙、穿過狹長淡水直取關渡平原逼近台北（且橋墩極厚耐震，傳統爆破阻絕難度高，漢光近年為此秘密演練台 64 線觀音山隧道封阻）。RAND 整理的三步驟為：① 物理封鎖城市（最難，前提是登陸成功）；② 精準打擊水電與金融民生基礎設施（共軍目前能力最完整）；③ 認知心理戰逼降——但這裡存在矛盾：全面斷網會同步摧毀自己傳遞假訊息的管道。"}, {"heading": "3. 比斷網更可怕的隱藏殺招：潛伏在「官方網站」裡的間諜程式", "detail": "戰時民間網路中斷、只剩政府透過低軌衛星定時推播官方公告時，民眾會高度信任官方網站。若中共駭客平時就植入潛伏程式，在關鍵兩分鐘接管官方頻道發布「政府呼籲投降」，殺傷力遠勝一般假新聞。這也是美方派遣「前線狩獵小組（Hunt Forward）」協助定期清查台灣關鍵網域的原因。"}, {"heading": "4. 台灣韌性演習的現實缺口與無人機預算迷思", "detail": "揭仲直言台灣全社會韌性演習仍太理想化：真開戰時超商全聯物資極可能瞬間被搶光、現金購買配售機制未必有效，且台北市缺乏足量大型避難設施。至於無人機爭議，美製 MQ-9B（單價 2 億美元）是可滯空 40 小時的高階戰略偵察機，與部隊消耗品型小無人機（烏俄戰場月耗即逾 20 萬架）完全不同級別，「立即採購補戰力」與「扶植本土產線」其實缺一不可。"}], "takeaway_framework": "評估任何系統風險（不論國防還是投資），最怕只做「樂觀情境下的標準演習」，卻從未做過「最壞情況下關鍵假設同時失效（物資瞬間搶空、官方管道被劫持）」的壓力測試。", "why_watch": "少見不帶政黨口水、純以地理與軍事後勤切入的深度訪談；重點細節都在上面四點，看筆記已吸收 90%，有興趣聽細節問答再當通勤 Podcast。"}}, {"video_id": "3m4YYczUUQ0", "title": "2026 Finance Year in Review", "url": "https://www.youtube.com/watch?v=3m4YYczUUQ0", "published": "2026-12-21T17:07:13+00:00", "published_date": "2026-12-22", "channel": "The Plain Bagel", "handle": "@ThePlainBagel", "category": "投資與商業", "lang": "en", "views": 367345, "thumbnail": "https://i4.ytimg.com/vi/3m4YYczUUQ0/hqdefault.jpg", "description": "2026 was quite the year - let's go over the headlines that dominated markets. DISCLAIMER: This channel is for education purposes only and does not constitute financial advice - Richard is not responsible for investment actions taken by viewers. Please seek out a registered advisor if you require assistance (while Richard is a registered portfolio manager at WDS Investment Management, he does not provide advice through The Plain Bagel, which is not affiliated with his employer). Richard makes no warranties regarding the accuracy of data included in this video.\n\nDISCLAIMER:\nThis channel is for education purposes only and does not constitute financial advice - Richard is not responsible for investment actions taken by viewers. Please seek out a registered advisor if you require assistance (while Richard is a registered portfolio manager at WDS Investment Management, he does not provide advice through The Plain Bagel, which is not affiliated with his employer). Richard makes no warranties ", "transcript_status": "cached", "ai": {"video_id": "3m4YYczUUQ0", "score": 4, "verdict": "必看原片", "one_liner": "2026 全球財經震撼年度大事紀：從美以對伊朗開戰油價破百、Fed 換帥反升息、SpaceX 與 Anthropic 連破史上最大 IPO、巴菲特辭世，到 2027 年 AI 資本退潮四大風險。", "sections": [{"heading": "1. 上半年地緣震盪與高利率回歸（1～5 月）", "detail": "1/3 美軍突襲委內瑞拉逮捕馬杜洛並主導石油開發；2/18 私募信貸基金 Blue Owl（OBDC II）永久暫停散戶贖回，引爆非銀行私募信貸流動性危機；2/20 美國最高法院裁定川普援引 IEEPA 的緊急關稅違法，須退還逾 1,600 億美元稅款（白宮隨即改用其他法條重課）；2/28 美以空襲伊朗引發戰事、荷姆茲海峽貨運量暴跌逾 80%，油價衝破 100 美元；5/22 凱文·華許（Kevin Warsh）接任 Fed 主席，但在通膨高於 3% 壓力下竟反升息兩次（每次 1 碼至 4.25%），10 年美債殖利率創數十年新高。"}, {"heading": "2. AI 資本狂熱到極點與劇烈震盪（6～11 月）", "detail": "6/12 合併 xAI 後的 SpaceX 掛牌募資 857 億美元、估值 1.77 兆美元創當時史上最大 IPO；7 月由 25 歲前 OpenAI 研究員主導的 AI 避險基金 Situational Awareness 槓桿翻車暴虧 300 億美元（縮水 2/3），靠 Citadel 折價接盤才未倒閉；8 月美加貿易談判破局互課 50% 關稅；11/3 美國期中選舉民主黨拿下參眾兩院；11 月 Nvidia 因高層緋聞與晶片走私調查股價重挫 40%；11/19 Anthropic 募資 935 億美元，不到半年就刷新 SpaceX 成為史上最大 IPO。"}, {"heading": "3. 年底歷史分水嶺（12 月）", "detail": "12/1 股神巴菲特以 96 歲辭世，留下 60 年近 20% 年化報酬傳奇，99% 遺產（約 1,570 億美元）捐給家族慈善基金；12/5 NSA 警告 AI 發現密碼學弱點，比特幣急跌近 4 萬美元、年內腰斬（連黃金也自高點回吐 1/3）；12/6 美股主要交易所正式啟動每週 5 天、每日 23 小時交易（但初期夜盤僅占 1% 成交量）。"}, {"heading": "4. 展望 2027 四大關鍵風險", "detail": "① AI 融資水龍頭收緊：科技巨頭累積龐大表外資本開支承諾，在高利率下已開始出現募資吃力訊號；② AI 驅動的網路資安攻擊激增（加拿大政府甚至罕見建議民眾準備緊急現金與離線重要文件）；③ 俄烏與伊朗戰事仍無停火跡象；④ 頑固通膨與升息預期——但企業獲利底氣仍強，結論仍是守住紀律投資、不賭單一題材。"}], "takeaway_framework": "用年度時間軸回看市場，會發現所有當時覺得「天要塌了」的頭條最終都會過去；真正致命的永遠是「高槓桿＋非流動性資產（私募信貸、單壓 AI 槓桿基金）」遇到利率上升。", "why_watch": "上面時間軸已經囊括幾乎所有關鍵數據與事件；想用 15 分鐘配著流暢剪輯與吐槽快速複習整年金融脈絡，值得點開當年底總複習。"}}, {"video_id": "P6OZG0k3w_U", "title": "How Psychedelics Change Your Brain | Dr. Gül Dölen", "url": "https://www.youtube.com/watch?v=P6OZG0k3w_U", "published": "2026-12-21T13:00:24+00:00", "published_date": "2026-12-21", "channel": "Huberman Lab", "handle": "@hubermanlab", "category": "科學與健康", "lang": "en", "views": 198389, "thumbnail": "https://i1.ytimg.com/vi/P6OZG0k3w_U/hqdefault.jpg", "description": "Dr. Gül Dölen, MD, PhD, is a professor of psychology at the University of California, Berkeley. She is an expert in neuroplasticity, what allows for different types of learning across the lifespan, and how psychedelics may enhance various health-directed therapies, including psychotherapy, trauma therapy, stroke recovery, and more. We discuss the biology of dopamine, serotonin, and oxytocin in different types of learning, as well as how various psychedelics can heighten specific forms of learning and brain plasticity. We also make sure to discuss the risks of psychedelics according to people’s age, mental health status, and therapy setting.\n\nShow notes: https://www.hubermanlab.com/episode/how-psychedelics-change-your-brain-gul-dolen\n\nThank you to our sponsors\nAG1: https://drinkag1.com/huberman\nEight Sleep: https://eightsleep.com/huberman\nLMNT: https://drinklmnt.com/huberman\nROKA: https://roka.com/huberman\nFunction: https://functionhealth.com/huberman\n\nHuberman Lab\nWebsite: https://www.", "transcript_status": "cached", "ai": {"video_id": "P6OZG0k3w_U", "score": 4, "verdict": "看這張筆記就夠", "one_liner": "柏克萊神經科學家 Dr. Gül Dölen：迷幻藥之於心理治療就像「外科手術引入麻醉藥」——它不是神藥，而是能把成年大腦暫時切換回童年「高學習可塑性窗口」的開關。", "sections": [{"heading": "1. 核心突破：迷幻藥重新打開大腦的「學習關鍵期」", "detail": "人類與動物在幼年時期處於「探索模式（Explore）」，大腦神經可塑性極高、容易改寫規則；成年後為了效率轉入「利用既有習慣模式（Exploit）」，因果信念固化，導致創傷（PTSD）、成癮或中風後遺症極難靠單純談話改寫。Dölen 的實驗證明，特定迷幻藥物能暫時放寬大腦既有的因果框架限制，讓成年腦重新回到像小孩一樣能學習全新連結的可塑性窗口。"}, {"heading": "2. 為什麼給章魚吃 MDMA 是里程碑實驗？", "detail": "章魚與人類在演化樹上分道揚鑣超過 5 億年，平時是極度孤僻獨居的生物。Dölen 團隊給章魚施予 MDMA 後，章魚竟主動表現出親社會互動——證明血清素（Serotonin）調控社交獎賞與學習可塑性的分子開關是極度古老的跨物種底層機制。此外，不同於多巴胺偏重「立即爽感」（如吃蛋糕），血清素與催產素更偏向「延遲社交回報」的長期信任學習。"}, {"heading": "3. 環境（Set & Setting）決定一切，以及極危險的濫用陷阱", "detail": "藥物本身只負責「把水泥重新泡軟」，真正決定重塑成好結果還是災難的是「治療引導與當下環境」。同樣的 MDMA，在社交療癒情境才會共釋放催產素。Dölen 嚴正警告真實發生的惡劣案例：有人在極度易受暗示的可塑性打開期間，被不肖身心靈渡假村帶去看房推銷房地產（歷史上邪教領袖如曼森也濫用此機制洗腦）。未來臨床應用必須搭配嚴格知情同意與專業心理／復健師。"}], "takeaway_framework": "大腦一輩子都在「探索（Explore）」與「沿用舊慣性（Exploit）」間權衡。很多人生卡關或創傷不是道理不懂，而是大腦的舊迴路已經硬化；所有真正的深度改變（不論冥想、強烈環境轉換或前沿醫療）本質都是先鬆動舊迴路、再刻意輸入新體驗。", "why_watch": "原片高達 2.5 小時（15 萬字字幕），這張筆記已把整場訪談最核心的神經科學模型與警示榨乾；除非你是神經科學／精神醫學狂熱者，看這張筆記就完全夠了。"}}, {"video_id": "Xh9b_9YDaj0", "title": "比猛健樂更猛? 新一代減重神藥 Retatrutide減重近30%?", "url": "https://www.youtube.com/watch?v=Xh9b_9YDaj0", "published": "2026-12-21T10:00:38+00:00", "published_date": "2026-12-21", "channel": "蒼藍鴿的醫學天地", "handle": "@bluepigeon0810", "category": "科學與健康", "lang": "zh", "views": 109739, "thumbnail": "https://i1.ytimg.com/vi/Xh9b_9YDaj0/hqdefault.jpg", "description": "蒼藍鴿 吳其穎醫師（兒科專科醫師、世界肥胖聯盟認證減重專科醫師、蒼嵐健康美學診所院長）這一集要談：新一代減重藥物 Retatrutide 為什麼受到關注？它和目前常見的瘦瘦針，例如猛健樂，在作用的受體上有什麼不同？這一集會討論 Retatrutide 作為三受體藥物的特點、臨床研究中的減重表現，以及還有哪些地方仍待觀察；也會聊聊新藥的研究數據怎麼解讀，和現有藥物比較時要注意什麼。\n\n本集由蒼嵐健康美學診所 院長 吳其穎醫師發布。本集為衛教分享，不能取代個別診療。是否適合減重治療或使用腸泌素藥物（瘦瘦針），需由醫師評估。\n\n蒼嵐健康美學診所｜台北減重門診（醫學減重）（捷運忠孝復興站）\n減重門診由吳其穎、許薰惠、黃玉齡、王天佑醫師看診。\n減重門診會一起規劃蛋白質攝取和運動建議，不只看體重計上的數字。\n台北市大安區忠孝東路四段59號7樓之1（忠孝復興站 4 號出口）\n預約請加診所官方 LINE：@azurebeauty，或打電話 02-2711-5286，或 https://azurebeauty56.com/consultation/\n台北減重門診：https://azurebeauty56.com/healthy-and-fit/customized-weight-loss-program/\n醫師介紹：https://azurebeauty56.com/doctor-wu/\n\n什麼情況建議評估：關注新一代減重針劑的研究進展，想先了解自己適不適合醫學減重；正在使用或考慮使用猛健樂等瘦瘦針，想知道怎麼搭配飲食和運動；減重時擔心掉肌肉，或想追蹤體脂、肌肉量和代謝指標的變化；或反覆減重又復胖，想從生活習慣和醫療一起討論。適不適合治療、用哪一種方式，都需要由醫師評估。\n\n延伸閱讀\n猛健樂總整理：劑量、副作用與療程：https://azurebeauty56.com/doctor-column/mounjaro-guide/\n瘦瘦針是什麼？GLP-1 減重針怎麼作用：https://azurebeauty56.com/doctor-column/elon-mask-glp-1/\n猛健樂、週纖達差別與怎麼選：https://azurebeauty56.com/doctor-column/mounjarovswegovy/\n打猛健樂會掉肌肉嗎？研究與保肌方法：https://azur", "transcript_status": "cached", "ai": {"video_id": "Xh9b_9YDaj0", "score": 4, "verdict": "看這張筆記就夠", "one_liner": "新一代三受體減重針 Retatrutide 第三期臨床（NEJM）80 週平均減重 28.3%、腰圍少 24 公分，逼近減重手術效果，但距離台灣上市約需 3～4 年，且保肌關鍵仍是阻力訓練。", "sections": [{"heading": "1. 三代瘦瘦針機轉演進：單受體 → 雙受體 → 三受體", "detail": "週纖達（Semaglutide）單刺激 GLP-1（延緩胃排空、降食慾、降低對炸雞甜食的渴望）；猛健樂（Tirzepatide）加了 GIP 雙受體交互作用；新藥 Retatrutide 再加上第三個「升糖素（Glucagon）受體」，試圖在壓食慾之餘，進一步刺激肝臟脂肪代謝與能量消耗（並靠 GLP-1＋GIP 壓住升糖素帶來的升血糖作用）。"}, {"heading": "2. 2026/9 NEJM 第三期臨床（Triumph-1）核心數據", "detail": "納入 2,339 位非糖尿病肥胖成人（平均體重 112.7 公斤、BMI 約 40），每週打一針持續 80 週（約一年半）：4mg 組平均減重 19.0%、9mg 組減 25.9%、最高劑量 12mg 組平均減重 28.3%（對照安慰劑組僅 2.2%），且最高劑量組有 45.3% 的人減掉超過 30% 體重、腰圍平均縮小 24 公分（120→96 公分）；部分受試者延伸至 104 週平均減重更達 30.3%。"}, {"heading": "3. 副作用與一個罕見新警訊", "detail": "最常見仍是腸胃不適（12mg 組噁心 42%、腹瀉 32%、便祕 26%、嘔吐 25%），多為輕中度且集中在調升劑量期，但仍有 11% 因不良反應停藥。最特別的新副作用是「感覺異常（Dysesthesia）」——皮膚出現刺痛、麻感或觸覺改變，高劑量組高達 13%（安慰劑僅 1%），機轉可能與升糖素受體有關，仍待後續追蹤。"}, {"heading": "4. 掉肌肉比例與醫師真實結論", "detail": "《Lancet》分析指出 Retatrutide 減掉的體重約 65% 是脂肪、35% 是瘦體重（含水分、肌肉等），並未明顯比猛健樂（約 3:1）更能保肌。蒼藍鴿強調：診間經驗證明「保肌靠的永遠不是哪支藥，而是阻力訓練、日常步數與足夠蛋白質」。此外新藥距台灣核准至少還需 3～4 年，肥胖患者不應空等，現有科學減重已非常成熟。"}], "takeaway_framework": "體重調控不是單純意志力問題，減重後身體會啟動「飢餓加劇＋代謝下降」的生理反撲；減重藥不是作弊，而是幫有醫療需求的人先調低生理阻力，好讓真正能維持一輩子的飲食與重訓習慣落地。", "why_watch": "全片所有臨床數字、副作用比例與醫師臨床結論都已完整摘錄在上面，看完這張筆記 100% 不需要點原片。"}}, {"video_id": "VRNPv0WUcBg", "title": "Magnesium: risks of deficiency, how to correct it, supplement options, & more (AMA #54 rebroadcast)", "url": "https://www.youtube.com/watch?v=VRNPv0WUcBg", "published": "2026-12-21T05:00:36+00:00", "published_date": "2026-12-21", "channel": "Peter Attia MD", "handle": "@PeterAttiaMD", "category": "科學與健康", "lang": "en", "views": 19854, "thumbnail": "https://i3.ytimg.com/vi/VRNPv0WUcBg/hqdefault.jpg", "description": "In this “Ask Me Anything” (AMA) episode, Peter tackles essential questions about magnesium, beginning with the important roles it plays in the body and why maintaining proper levels is crucial. Peter discusses the harms of magnesium deficiency, how to determine if you’re deficient, potential causes of deficiency, and how diet and supplementation can be used to increase magnesium levels. Peter unravels the confusion surrounding magnesium supplementation, discussing the optimal forms and recommended daily intake while addressing concerns about excess consumption. He also explores the potential cognitive and sleep benefits associated with magnesium supplementation. Finally, Peter gives a look into his experiments with new exercises to serve as benchmarks for assessing his fitness and progress as he navigates the aging process.\n\nView show notes here: https://peterattiamd.com/magnesium/\nBecome a member to receive exclusive content:  https://peterattiamd.com/subscribe/\nSign up to receive Pet", "transcript_status": "cached", "ai": {"video_id": "VRNPv0WUcBg", "score": 4, "verdict": "看這張筆記就夠", "one_liner": "長壽醫學專家 Peter Attia 完整解析「鎂」：參與 300+ 種酵素反應、護骨／穩神經／助血糖，一般抽血根本測不準是否缺鎂，且多數人需靠對的劑型額外補充。", "sections": [{"heading": "1. 為什麼鎂這麼重要？三大核心戰場", "detail": "鎂是體內超過 300 種酵素反應的輔因子，負責協助鉀、鈣離子進出細胞膜。對健康影響最顯著的三個系統：① 骨骼健康（與鈣、副甲狀腺素共同維繫骨質密度）；② 神經訊號傳導與睡眠放鬆；③ 葡萄糖控制與胰島素敏感度。"}, {"heading": "2. 最大的診斷盲區：一般驗血測不準，且飲食吸收極不穩定", "detail": "絕大部分的鎂存在細胞內與骨骼中，血液裡的濃度只占極小比例，因此 Peter Attia 幾乎不替自己或病人開常規血漿鎂抽血。另一方面，現代土壤礦物質變化讓堅果（如腰果、巴西堅果）實際含鎂量未必符合舊營養表，且腸道對飲食鎂的吸收率依身體需求在 25%～75% 之間大幅浮動；幸好只要腎功能正常，腎臟會自動排出多餘的鎂，補充劑極少過量中毒。"}, {"heading": "3. 補充劑怎麼選？無機鹽 vs 有機鹽關鍵差異", "detail": "市面鎂補充劑分無機與有機兩類：① 氧化鎂（Magnesium Oxide）吸收率低，主要功能其實是「軟便／改善便祕」，不適合用來補體內鎂；② 若想針對大腦、認知與睡眠，L-蘇糖酸鎂（Magnesium L-Threonate）因較易通過血腦屏障、提升腦脊髓液鎂濃度（動物實驗可提高大腦鎂 7%～15%）而受青睞；日常全面補充則常見有機鹽形式（如甘胺酸鎂、檸檬酸鎂等，吸收率較佳、較不腹瀉）。"}], "takeaway_framework": "挑保健品先問兩個問題：① 抽血真的能測出身體缺不缺？（像鎂就測不準，但腎臟健康者安全邊際極高）；② 你買的是哪種化學劑型？（氧化鎂＝通便用，甘胺酸鎂／L-蘇糖酸鎂＝吸收與神經睡眠用）。", "why_watch": "原片超過 1 小時且為舊 AMA 重播，上面三段已涵蓋所有對一般人真正可執行的醫學知識，除非想細聽每一篇大鼠實驗細節，否則看筆記就夠。"}}, {"video_id": "v49HNmZ664M", "title": "你如何跟別人合作、如何談感情、你的價值觀，這些事都跟你的朋友有關｜《長大後，交朋友怎麼那麼難？》｜文森Podcast", "url": "https://www.youtube.com/watch?v=v49HNmZ664M", "published": "2026-12-24T13:30:02+00:00", "published_date": "2026-12-24", "channel": "文森說書", "handle": "@vincent_reading", "category": "深度說書", "lang": "zh", "views": 20643, "thumbnail": "https://i3.ytimg.com/vi/v49HNmZ664M/hqdefault.jpg", "description": "書籍資訊⬇️\n原文書名：Platonic: How the Science of Attachment Can Help You Make—and Keep—Friends\n繁體中文書名：長大後，交朋友怎麼那麼難？\n\n之前用說書影片介紹過這本書，這次想用 Podcast 多聊一點：為什麼出社會之後，朋友會一個一個剝離掉？依附類型怎麼影響我們交朋友？還有幾件現在就可以開始做的事：主動交友、展現脆弱、忠於自己，以及跟憤怒共處。\n\n相關影片➡️\n聊《長大後，交朋友怎麼那麼難？》：https://youtu.be/6CQcTItnikY\n跟諮商心理師周品妤聊依附類型：https://youtu.be/2IE4K9L4Xlc\n\n#長大後交朋友怎麼那麼難 #書單 #依附關係\n\n頻道的官方網站：https://vincentreading.com/\n文森說書的專屬折扣都整理在這：https://vincentreading.com/reading-skill-tree/\n\n邀請大家一起進來頻道的Discord：https://discord.gg/t7Rcj9rxBE\n\n商業合作可以寫信至: readrwork@gmail.com\n\n我的Podcast: https://podcasts.apple.com/tw/podcast/%E6%96%87%E6%A3%AE%E8%AA%AA%E6%9B%B8/id1513786617\n(在Apple Podcast/Spotify/KKBOX上都可以找到)\n\n我的Instagram: https://instagram.com/vincent_reading\n\n我的Threads: https://www.threads.net/@vincent_reading\n\n加入YouTube會員，每個月會有一支頻道會員專屬影片：https://www.youtube.com/@vincent_reading/join\n\n若喜歡我的影片或頻道，可以訂閱頻道和分享給朋友，謝謝拉\n訂閱頻道:https://www.youtube.com/@vincent_reading?sub_confirmation=1\n\n00:00 35 年間，我們少了快四個好朋友\n01:27 AI 能讓我抒發，卻給不了陪伴\n03:49 朋友的獨特性：沒有數量限制\n06:28 ", "transcript_status": "無字幕或抓取失敗 (TranscriptsDisabled)", "ai": {"video_id": "v49HNmZ664M", "score": 3, "verdict": "看這張筆記就夠", "one_liner": "文森續聊好書《長大後，交朋友怎麼那麼難？（Platonic）》：35 年來現代人平均少了快 4 個好朋友，拆解依附理論如何影響成年友誼與四個主動破局動作。", "sections": [{"heading": "1. 為什麼出社會後朋友自然剝離，而且 AI 無法取代？", "detail": "校園時期靠「高頻率、非刻意重複碰面」自然長出友誼；出社會後這個結構消失，若沒主動維護就會一個個淡出。書中指出 AI 聊天雖能提供情緒宣洩，卻無法給予真實的人際相互依賴與被接住的陪伴感。"}, {"heading": "2. 依附類型不只影響愛情，也決定你怎麼交朋友", "detail": "焦慮型依附容易過度解讀朋友沒回訊息而內耗；逃避型依附則習慣保持禮貌距離、不讓別人靠近。成年後要建立深度友誼，必須刻意練習四個動作：① 主動發起邀約（別等緣分）；② 適度展現脆弱；③ 忠於真實的自己而非討好；④ 學會與友誼裡的衝突和憤怒健康共處，而不是一有摩擦就直接消失。"}], "takeaway_framework": "成年友誼不是「順其自然」的產物，而是像健康與投資一樣需要刻意排程、主動投入的系統工程。", "why_watch": "本集為無字幕的 Podcast 延伸閒聊版；若對這本書有興趣，看以上重點或直接看原書效率高得多。"}}, {"video_id": "22PupsJQU1w", "title": "AI 十分鐘就幫你做好工具，為什麼你還是不敢交給別人用？AI 能做完 95%，剩下的「關鍵 5%」要靠你自己｜《高見龍的關鍵 5% AI 架構力》 feat. 高見龍", "url": "https://www.youtube.com/watch?v=22PupsJQU1w", "published": "2026-12-24T13:00:55+00:00", "published_date": "2026-12-24", "channel": "閱讀前哨站", "handle": "@readingoutpost", "category": "深度說書", "lang": "zh", "views": 6660, "thumbnail": "https://i3.ytimg.com/vi/22PupsJQU1w/hqdefault.jpg", "description": "💌 訂閱免費電子報 https://readingoutpost.com \n加入100,000位訂閱者，每週收到讀書心得和好書金句\n\n00:00 本集概述\n02:35 以前不敢想的功能，AI 怎麼讓一個人做出來？\n06:10 沒有程式基礎，怎麼踏出第一步？\n08:06 AI 會不會把我的檔案刪掉？先記住「唯讀」\n11:26 讀營養系，怎麼變成寫了 30 年程式的工程師？\n14:02 一堆術語聽不懂，怎麼教才學得會？\n16:33 真的有人學不會寫程式嗎？\n18:23 AI 寫、AI 看，我怎麼知道是對的？\n21:39 一般人要怎麼幫自己的作品把關？\n22:54 東西是 AI 做的，自己卻講不出來：理解債\n25:09 AI 做完 95%，人要掌握的 5% 是什麼？\n27:28 做到什麼程度，才敢交給別人用？\n29:49 驗收到底在驗什麼？用掃碼點餐來看\n31:37 不懂測試，可以叫 AI 先寫測試嗎？\n34:09 什麼樣的人是 AI Builder？\n39:37 不是工程師的人，用 AI 做出了什麼？\n41:39 架構力要學什麼？SHIP 四個步驟\n43:36 「去問 AI 就好」，真的行得通嗎？\n45:16 AI 的答案不能全信，要拿什麼來判斷？\n47:35 一直靠 AI，學習能力會退步嗎？\n48:53 這堂課怎麼帶你做完一個產品？\n52:00 什麼樣的人適合上這堂課？\n56:36 跟不上 AI，需要焦慮嗎？\n59:24 本集結論\n\n【本集節目由 知識衛星 贊助播出】\n\n《高見龍的關鍵 5% AI 架構力》\n\n叫 AI 做工具只要 10 分鐘，真的要交給別人用，卻不敢放心？\n\n高見龍｜五倍學院創辦人、Anthropic 官方認證台灣社群大使、《為你自己學 Git》作者，30 年程式開發經驗\n\nAI 負責寫程式，你負責做對關鍵 5% 的判斷。你會學到：\n\n✅ 4 步驟 SHIP 方法論，從定義需求、交付 AI、人類查驗到實際產出\n✅ 把一句話拆成可以驗收的需求，減少來回修改\n✅ 看證據驗收 AI 的成果，做出自己敢用、別人也敢用的產品\n✅ 12+ 實戰工具帶著走，包含需求拆解表、測試表、上線交付檢查表\n✅ 影片、互動練習、Podcast 3 種學法，不會寫程式也能照著做\n\n👉 課程限時優惠中\n🎁 結帳輸入優惠碼「WKP350」，再折 350 元\n\n🔗 課程介紹：http", "transcript_status": "cached", "ai": {"video_id": "22PupsJQU1w", "score": 3, "verdict": "看這張筆記就夠", "one_liner": "30 年老工程師高見龍拆解 AI 寫程式時代的新瓶頸：AI 能跑完 95% 開發，但「理解債」會讓你不敢把工具交給別人用；人類必須牢牢握住前後兩端的 5%（規格定義＋證據驗收）。", "sections": [{"heading": "1. AI 真正的紅利不只是「快 10 倍」，而是「把以前懶得做好的品質做出來」", "detail": "高見龍實測靠課餘時間與 AI 協作 2～3 個月就做出 30 萬行程式碼的真實售票系統（產出量約過去手寫高峰的 10 倍）。但更深層的改變是：以前因 CP 值太低而放棄的 UI 細節、流暢體驗與半成品「玩具資料夾」，現在可以不斷要求 AI 迭代到理想品質，跨過技術門檻。"}, {"heading": "2. 新手最怕踩的坑：「理解債」與「唯讀」保命口訣", "detail": "過去工程師欠「技術債」，現在人人欠「理解債」——AI 10 分鐘生出工具，但因為你根本不懂系統怎麼運作、沒定義邊界條件，隔天資料算錯完全無從除錯。新手防雷第一招：永遠先叫 AI 用「唯讀（Read-only）」模式讀完環境、擬定計畫並問過你，確認無誤才准動手改檔。"}, {"heading": "3. 人類要守住的關鍵 5%：SHIP 流程＋SSOT 單一真相來源", "detail": "在軟體生命週期（SDLC）裡，中間寫程式交給 AI，人的力氣必須往最前面（拆解可驗收的需求規格）和最後面（看證據驗收，例如請 AI 先寫自動化測試 TDD）移動。同時必須建立「單一真相來源（SSOT）」當憲法，不確定 AI 有沒有胡說時，拿兩家不同 AI 交叉詰問，小步前進、每步確認，切忌一口氣許願做龐大系統。"}], "takeaway_framework": "用 AI 做任何專業產出（寫工具、做研究、寫報告）的鐵律：不要省掉「最前面定義規格」和「最後面拿證據查驗」的 5%，否則省下的 95% 時間最後會以 10 倍「理解債」討回來。", "why_watch": "全片 60 分鐘的核心方法論都在上面三點，且後段篇幅用於介紹線上課程，看這張筆記就完全不需要點開原片。"}}, {"video_id": "MOSVyWCCFnQ", "title": "Essentials: Harnessing Passion, Drive & Persistence for Lifelong Success | Tony Hawk", "url": "https://www.youtube.com/watch?v=MOSVyWCCFnQ", "published": "2026-12-24T13:00:17+00:00", "published_date": "2026-12-24", "channel": "Huberman Lab", "handle": "@hubermanlab", "category": "科學與健康", "lang": "en", "views": 50203, "thumbnail": "https://i2.ytimg.com/vi/MOSVyWCCFnQ/hqdefault.jpg", "description": "In this episode of Huberman Lab Essentials, my guest is Tony Hawk, a legendary professional skateboarder and the founder of The Skatepark Project, a nonprofit that helps underserved communities create public skateparks. We discuss how he discovered skateboarding, how he develops new tricks and the intrinsic drive behind his decades of continual progress. We also discuss his recovery from a broken femur, including the setbacks he faced, the role of sleep, nutrition and physical therapy, and his return to the 540 McTwist. Tony also shares how skateboarding culture has evolved and why expanding access to public skateparks is his proudest work.\n\nShow notes: https://www.hubermanlab.com/episode/essentials-harnessing-passion-drive-and-persistence-for-lifelong-success-tony-hawk\n\nThank you to our sponsors\nAG1: https://drinkag1.com/huberman\nEight Sleep: https://eightsleep.com/huberman\nLMNT: https://drinklmnt.com/huberman\n\nHuberman Lab\nWebsite: https://www.hubermanlab.com \nNewsletter: https://www", "transcript_status": "cached", "ai": {"video_id": "MOSVyWCCFnQ", "score": 3, "verdict": "看這張筆記就夠", "one_liner": "Huberman 訪談滑板傳奇 Tony Hawk：為什麼他能在 50 多歲股骨骨折骨不連、二次手術後仍重返 540 度特技？關鍵在「純粹的內在探索欲」與「聽專家但自己定義復原天花板」。", "sections": [{"heading": "1. 把長期投入當「發現沒人做過的事」，而非第一天就當功利職涯", "detail": "Tony Hawk 小時候不是運動明星，反而是被歸類成書呆子的孩子。10 歲接觸滑板時吸引他的不是名利，而是「我能做出一個以前從沒人看過的動作」的純粹內在驅動力，靠這種微小突破感支撐了超過 40 年不間斷練習。"}, {"heading": "2. 重傷後重返巔峰的雙軌心態", "detail": "50 多歲因速度不足做 540 McTwist 摔斷股骨，甚至遭遇「骨不連（non-union fracture）」必須二度開刀、人生首次整整兩個月完全不能碰滑板。復健期間他展現兩種看似矛盾卻極強大的紀律：① 徹底聽從醫囑，極度自律控管飲食、作息與睡眠；② 卻不讓統計上的「平均復原上限」定義自己能回到哪裡，把重返 540 度當成明確北極星。"}], "takeaway_framework": "面對重大挫折或重建期時的最佳組合：在「日常執行（睡眠、飲食、復健流程）」上百分之百遵守專業紀律，但在「最終能到達哪裡」上拒絕被平均值框限。", "why_watch": "偏向輕鬆的人物勵志故事與舊集精剪，沒時間可直接看完這張筆記就收工。"}}, {"video_id": "TqW-o6n3Vnw", "title": "這個疾病跟智力無關，但他們卻遭受無端的歧視 feat. 羅慧夫顱顏基金會執行長 陳依伶、律師 楊明瑜｜文森Podcast", "url": "https://www.youtube.com/watch?v=TqW-o6n3Vnw", "published": "2026-12-22T13:30:08+00:00", "published_date": "2026-12-22", "channel": "文森說書", "handle": "@vincent_reading", "category": "深度說書", "lang": "zh", "views": 12695, "thumbnail": "https://i1.ytimg.com/vi/TqW-o6n3Vnw/hqdefault.jpg", "description": "你聽過唇顎裂嗎？你遇過唇顎裂的人嗎？那你當時對他有什麼想法嗎？\n今天這一集，透過羅慧夫顱顏基金會執行長陳依伶與律師楊明瑜，他們在節目中分享治療、偏見與自我接納的真實歷程，我在錄影的當下真的覺得很佩服，同時也很不捨。\n因此想邀請你們來聽聽這些故事～\n\n特別介紹基金會的繪本活動，藉由孩子的創作，引導他們了解「喜歡自己，也尊重不一樣的生命」的重要理念。\n繪本推薦｜羅慧夫的兒童繪本讓孩子們更喜歡自己！：https://shop.nncf.org/product/product_list/picture_book\n\n相關影片➡️\n愛女孩協會聊月經健康：https://youtu.be/19D7DnEQ0To?si=YJ9CamUXyasSlufh\n\n\n#羅慧夫顱顏基金會 #唇顎裂 #陳依玲 #楊明瑜\n\n頻道的官方網站：https://vincentreading.com/\n文森說書的專屬折扣都整理在這：https://vincentreading.com/reading-skill-tree/\n\n邀請大家一起進來頻道的Discord：https://discord.gg/t7Rcj9rxBE\n\n商業合作可以寫信至: readrwork@gmail.com\n\n我的Podcast: https://podcasts.apple.com/tw/podcast/%E6%96%87%E6%A3%AE%E8%AA%AA%E6%9B%B8/id1513786617\n(在Apple Podcast/Spotify/KKBOX上都可以找到)\n\n我的Instagram: https://instagram.com/vincent_reading\n\n我的Threads: https://www.threads.net/@vincent_reading\n\n加入YouTube會員，每個月會有一支頻道會員專屬影片：https://www.youtube.com/@vincent_reading/join\n\n若喜歡我的影片或頻道，可以訂閱頻道和分享給朋友，謝謝拉\n訂閱頻道：https://www.youtube.com/@vincent_reading?sub_confirmation=1\n\n00:00 預告\n00:50 開場：有些出生條件，我們無法選擇\n03:16 什麼是唇顎裂？\n06:36 三個月大就", "transcript_status": "cached", "ai": {"video_id": "TqW-o6n3Vnw", "score": 3, "verdict": "看這張筆記就夠", "one_liner": "羅慧夫顱顏基金會執行長與唇顎裂執業律師對談：破除唇顎裂與智力相關的錯誤偏見，認識現代顱顏醫療與「唯有理解背景故事，才能真正接納差異」。", "sections": [{"heading": "1. 醫學正名：每個胎兒都曾是「未癒合」狀態，與智力零關聯", "detail": "人類胚胎臉部是由兩側往中間生長癒合，唇顎裂只是發育過程未完全癒合，完全不影響大腦與智力（受訪的楊明瑜律師即是應屆考上律師的獎學金得主）。台灣顱顏醫療位居世界頂尖，即便最嚴重的唇顎裂也已精簡到約 4 次主要階段性手術即可大幅修復。"}, {"heading": "2. 真正的困難往往不是手術，而是社會眼光與家庭心理支持", "detail": "從出生三個月縫唇、取肋骨補上顎與鼻骨、到牙齒矯正是一條跨十餘年的長期歷程，需要醫療、社工與學校同儕教育共同承接。執行長也分享海外培訓種子醫師的經驗並推薦《世界局外人》：當你理解一個群體或國家的歷史背景，恐懼與偏見就會自然轉化為尊重與合作。"}], "takeaway_framework": "多數偏見源自「只看到表面結果、沒看到背後故事」；多問一句背景脈絡，不論看人還是看國際局勢都能大幅降低誤判。", "why_watch": "溫暖的公益人物訪談，已完整收錄醫學常識與核心啟發，看筆記即可。"}}, {"video_id": "6I_jt4Zh0_U", "title": "健檢都正常，為什麼睡再久還是累、肩頸一直僵硬？問題可能藏在你每天的 5 個小習慣｜《人體使用手冊【實踐版】》 feat. 吳清忠", "url": "https://www.youtube.com/watch?v=6I_jt4Zh0_U", "published": "2026-12-21T13:00:38+00:00", "published_date": "2026-12-21", "channel": "閱讀前哨站", "handle": "@readingoutpost", "category": "深度說書", "lang": "zh", "views": 19681, "thumbnail": "https://i3.ytimg.com/vi/6I_jt4Zh0_U/hqdefault.jpg", "description": "💌 訂閱免費電子報 https://readingoutpost.com \n加入100,000位訂閱者，每週收到讀書心得和好書金句\n\n00:00 本集概述\n01:27 「要錢還是要命？」他為什麼辭掉基金工作，改研究身體\n05:05 從工程師的角度看：慢性病為什麼找不到原因？\n08:09 用儀器看見身體正在修哪個器官\n11:17 感冒、打噴嚏，其實是身體在修復？\n12:11 30 到 50 歲很少生病，不代表身體好\n15:38 工作忙，怎麼讓身體啟動自癒？\n17:31 哪 5 個不起眼的小習慣，會累積成疾病？\n19:17 一樣睡七小時，晚睡也可以嗎？\n22:46 症狀消失了，就代表好了嗎？\n24:35 按摩到底在推什麼？\n27:37 肩頸痠痛一直按，為什麼總是又復發？\n30:02 走路時怎麼順便練深呼吸？\n31:57 天冷容易流鼻水，衣服該怎麼穿？\n34:53 手腳冰冷，先檢查哪裡沒穿暖？\n38:10 愛生氣、生悶氣，對身體有什麼影響？\n41:48 容易便秘、胃痛，跟個性有關？\n43:22 觀念都懂卻做不到？實踐課跟書差在哪\n47:41 身體不舒服時，先問自己一個問題\n48:57 在家自我測驗：你的「氣」有多長？\n52:15 可能活到一百多歲，現在該準備什麼？\n55:45 本集結論\n\n\n【本集節目由 知島 贊助播出】\n\n《人體使用手冊》養生實踐課\n\n身體發出的訊號，你真的看懂了嗎？\n\n吳清忠｜《人體使用手冊》作者，工程師出身，研究人體超過 20 年，著作全球銷量逾 250 萬冊\n\n用工程師清晰、有架構的邏輯，把養生知識放進每天的生活。你會學到：\n\n✅ 人體怎麼運作：認識氣血、經絡與人體的運作原理\n\n✅ 身體怎麼自我調節：從氣血能量到自我調節機制，建立更完整的養生知識\n\n✅ 老師親自示範：敲膽經等實作，從操作位置到練習方式，跟著影片就能做\n\n✅ 重新認識呼吸：了解呼吸方式與橫膈膜的關係，搭配橫膈膜運動練習\n\n✅ 5 大生活習慣的養生盲點：睡太晚、吃太快、穿太少、想太多、呼吸太淺\n\n✅ 從氣血觀察到情緒管理：看見情緒、生活習慣與身體的關係，學習照顧自己\n\n👉 募資早鳥低於 4 折，越早買越優惠（募資期間 2026/12/21～2027/02/04）\n\n🎁 結帳輸入瓦基專屬折扣碼「WakiBody300」，再折 300 元\n\n🔗 課程介紹：https://ppa.tw/s/", "transcript_status": "cached", "ai": {"video_id": "6I_jt4Zh0_U", "score": 2, "verdict": "可跳過", "one_liner": "《人體使用手冊》作者吳清忠訪談：從工程師系統觀倡導早睡、保暖、少生悶氣與深呼吸，但立論偏個人經驗、實證醫學依據偏弱，且後段為募資課程業配。", "sections": [{"heading": "1. 核心主張：把 5 個日常習慣當成疾病累積的源頭", "detail": "主張現代西醫只看解剖「硬體」而忽略中醫氣血「能量與自癒軟體」，提出五大容易被忽略的傷身習慣：睡太晚、吃太快、穿太少（受寒）、想太多／生悶氣、呼吸太淺。"}, {"heading": "2. 編輯台把關提醒：實證強度不足＋帶課導向", "detail": "節目引用案例多為作者自身與母親的個人觀察（如辭去高壓基金工作就治好失眠、母親遠離衝突環境病癒），缺乏嚴謹臨床對照實證，且本集由線上募資課程贊助。日常做到「早睡、保暖、少生氣、深呼吸」是無害常識，無須為此花 55 分鐘聽完。"}], "takeaway_framework": "聽健康類內容永遠先分清「大樣本實證醫學（如 Peter Attia、蒼藍鴿）」與「個人經驗推演＋養生課程推銷」。", "why_watch": "建議直接跳過，省下 55 分鐘。"}}, {"video_id": "vfBNyUBG9Fw", "title": "三個女人的年終大回顧！這一年我們對愛情有了什麼新體悟？ ft.  @peggyfoshow  |【陪我走一段】 S2EP20", "url": "https://www.youtube.com/watch?v=vfBNyUBG9Fw", "published": "2026-12-23T12:00:10+00:00", "published_date": "2026-12-23", "channel": "范琪斐的美國時間", "handle": "@fanamericantime", "category": "時事深度分析", "lang": "zh", "views": 64772, "thumbnail": "https://i3.ytimg.com/vi/vfBNyUBG9Fw/hqdefault.jpg", "description": "人生下半場，究竟該怎麼過？\n\n我一直希望自己在實現自我的路上，不被年齡束縛\n但不知不覺中，光是應付日常，就耗費了大半力氣，生活裡只剩下揮之不去的疲憊感。\n\n最無力的是，這種疲憊不是補眠或睡到自然醒就能恢復；而吃 B 群、喝咖啡也只是短暫提振，沒多久又回到原本的倦怠狀態\n像是跟未來的自己借體力來用而已\n\n所以我開始吃三得利的【元沛SAB】https://s-tw.cc/ypJ5g\n\n它不是傳統「短暫激發能量」的提神品，而是針對「累積型疲憊」設計的配方。\n蝦紅素與維生素E的抗氧化力，搭配芝麻明E幫助調整長期累積的疲憊狀態\n產品更榮獲百位醫師*推薦！\n\n我連續吃了四週，真的很有感覺。​\n早上起床時，感覺精神比以前好；下午工作時，也不會有那種疲憊到什麼都不想做的沉重感。​\n\n最重要的是，感覺到長期累積的疲憊有慢慢減輕，不會再怨嘆自己的休息時間只能癱軟著，更有餘力享受自己的Me Time\n​到了人生這個階段，真的不要再被疲憊感綁架了！​\n\n如果你也是常常覺得容易沒電、常常精神不濟的人，不要只是一直靠咖啡、提神品硬撐。​\n也許可以試試三得利元沛SAB，給自己一個好好調整疲憊狀態的機會。​\n\n現在還有15天袋裝體驗套組優惠，一組現省490元，再送限量針織提袋​\n更多請見優惠連結  : https://s-tw.cc/ypJ5g\n\n*國際家庭健康守護學會針對100位不分科醫師，參加試用調查三得利芝麻明E系列產品後，對睡眠感受度表示認同或非常認同。\n\n——————\n\n結婚後愛上別人，是自己可以控制的嗎？如果還沒遇到理想的對象，卻已經很確定自己想要生小孩，又該怎麼辦？到了什麼年紀，談戀愛才會不再是人生中的一件大事？\n\n《陪我走一段》第二季的最後一集，范姐、凱莉和Peggy再次聚首，聊聊這一年最讓她們印象深刻的來賓，也交換彼此的感情近況。從社會對男女出軌者的雙重標準、精神出軌的界線該擺哪裡，到大齡交友、擇偶條件與生育計畫，處在人生不同階段的三個女人，對愛情又有什麼不同的想像？\n\n這一年，我們聽了許多人的生命故事，也從別人的故事中重新理解自己。那些曾經以為難以啟齒的事，或許正是許多人共同的心聲。這也是我們想繼續做《陪我走一段》的原因。\n\n謝謝大家又陪我們走過了一年！接下來我們會休息一陣子，明年三月再與大家見面。也歡迎大家留言敲碗，明年想聽聽誰的人生故事？\n\n如果你也有精彩的故事，歡迎來信與", "transcript_status": "cached", "ai": {"video_id": "vfBNyUBG9Fw", "score": 1, "verdict": "可跳過", "one_liner": "【純閒聊＋保健品業配】范琪斐副節目《陪我走一段》年終感情閒聊，沒有任何國際時事或可學習的新知識。", "sections": [{"heading": "內容實況", "detail": "開頭為大篇幅三得利芝麻明 E 業配，正片為三位主持人（范琪斐、凱莉、Peggy）聊感恩節聚會趣事、變裝笑話與各自的感情生活回顧。完全偏離你追蹤此頻道想看的國際政經深度分析。"}], "takeaway_framework": "就算是最優質的頻道，也常混雜副節目、純閒聊或業配集——這正是需要私人編輯台先幫你過濾掉的雜訊。", "why_watch": "直接跳過，幫你省下 40 分鐘！"}}];
+    const CATEGORIES = ["投資與商業", "時事深度分析", "深度說書", "科學與健康"];
+    const GITHUB_REPO = "stanmanho/youtube-curator";
+    const ACTIONS_URL = "https://github.com/stanmanho/youtube-curator/actions/workflows/refresh.yml";
+    const DONE_KEY = "yt_curator_done_v2";
+    const TOKEN_KEY = "yt_curator_gh_token_v1";
+
+    let selectedCat = "全部";
+    let selectedLang = "all";
+    let onlyMust = false;
+    let hideDone = true;
+    const expandedSet = new Set();
+
+    // 預設展開「必看原片」與「看摘要就夠」的前幾張，跳過類預設收合
+    VIDEOS.forEach(v => {
+      const verdict = v.ai ? (v.ai.verdict || "") : "";
+      if (!verdict.includes("跳過")) expandedSet.add(v.video_id);
+    });
+
+    function getDoneSet() {
+      try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]")); }
+      catch { return new Set(); }
+    }
+    function saveDoneSet(set) {
+      localStorage.setItem(DONE_KEY, JSON.stringify([...set]));
+    }
+    function toggleDone(id) {
+      const s = getDoneSet();
+      if (s.has(id)) s.delete(id); else s.add(id);
+      saveDoneSet(s);
+      render();
+    }
+    function toggleExpand(id) {
+      if (expandedSet.has(id)) expandedSet.delete(id);
+      else expandedSet.add(id);
+      render();
+    }
+
+    function showStatus(msg) {
+      const bar = document.getElementById("statusBar");
+      bar.innerHTML = msg;
+      bar.classList.add("show");
+    }
+
+    function openModal() {
+      document.getElementById("ghTokenInput").value = localStorage.getItem(TOKEN_KEY) || "";
+      document.getElementById("settingsModal").showModal();
+    }
+    function closeModal() {
+      document.getElementById("settingsModal").close();
+    }
+    function saveToken() {
+      const val = document.getElementById("ghTokenInput").value.trim();
+      if (val) localStorage.setItem(TOKEN_KEY, val);
+      closeModal();
+      showStatus("已儲存設定！現在點「🔄 重新整理過去 7 天」就會直接在背景觸發 GitHub 更新。");
+    }
+    function clearToken() {
+      localStorage.removeItem(TOKEN_KEY);
+      document.getElementById("ghTokenInput").value = "";
+      showStatus("已清除本機 Token。");
+    }
+
+    async function triggerRefresh() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        showStatus(
+          `<strong>兩種更新方式：</strong>① 在 <strong>Antigravity App / Web</strong> 說「幫我整理今天的 YouTube 精選」即可產出完整 AI 深度筆記並自動發佈到此頁；` +
+          `② 或 <a href="${ACTIONS_URL}" target="_blank" style="color:#93c5fd;text-decoration:underline;">點此前往 GitHub Actions 按 Run workflow ↗</a> 立刻重抓過去 7 天新片清單（也可點右上「⚙ 設定」填入一次 Token 以一鍵原地觸發）。`
+        );
+        return;
+      }
+      const btn = document.getElementById("refreshBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ 觸發更新中...";
+      try {
+        const resp = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/refresh.yml/dispatches`, {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ ref: "main", inputs: { days: "7" } })
+        });
+        if (resp.status === 204) {
+          showStatus("✅ 已成功觸發 GitHub 重新抓取過去 7 天新片！約 45～60 秒後重新整理本頁即可看到最新列表。（要產出深度 AI 筆記請在 Antigravity 說「幫我整理今天的 YouTube 精選」）");
+        } else {
+          const errText = await resp.text();
+          showStatus(`⚠️ 觸發失敗（HTTP ${resp.status}）：請檢查 Token 是否有該專案 Actions: Read & Write 權限。<a href="${ACTIONS_URL}" target="_blank" style="color:#93c5fd;">改手動開啟 Actions ↗</a>`);
+          console.error(errText);
+        }
+      } catch (e) {
+        showStatus(`⚠️ 連線錯誤：${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔄 重新整理過去 7 天";
+      }
+    }
+
+    function verdictBadge(ai) {
+      if (!ai) return '<span class="badge badge-skip">待 AI 寫深度筆記</span>';
+      const v = ai.verdict || "";
+      if (v.includes("必看")) return '<span class="badge badge-must">★ 必看原片</span>';
+      if (v.includes("摘要") || v.includes("筆記")) return '<span class="badge badge-summary">看這張筆記就夠</span>';
+      return '<span class="badge badge-skip">可跳過</span>';
+    }
+
+    function esc(s) {
+      return (s || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function renderControls() {
+      document.getElementById("catControls").innerHTML = ["全部", ...CATEGORIES].map(cat =>
+        `<button class="pill ${selectedCat === cat ? 'active' : ''}" onclick="setCat('${cat}')">${cat}</button>`
+      ).join("");
+
+      const langOpts = [["all", "中＋英"], ["zh", "只看中文"], ["en", "只看英文"]];
+      const langBtns = langOpts.map(([k, label]) =>
+        `<button class="pill ${selectedLang === k ? 'active' : ''}" onclick="setLang('${k}')">${label}</button>`
+      ).join("");
+
+      document.getElementById("filterControls").innerHTML = `
+        ${langBtns}
+        <button class="pill ${onlyMust ? 'must-active' : ''}" onclick="toggleMust()">★ 只看必看原片</button>
+        <button class="pill ${!hideDone ? 'active' : ''}" onclick="toggleHideDone()">${hideDone ? '顯示已讀' : '隱藏已讀'}</button>
+      `;
+    }
+
+    function setCat(c) { selectedCat = c; render(); }
+    function setLang(l) { selectedLang = l; render(); }
+    function toggleMust() { onlyMust = !onlyMust; render(); }
+    function toggleHideDone() { hideDone = !hideDone; render(); }
+
+    function renderNotes(ai, v) {
+      if (!ai) {
+        return `<p class="desc">${esc((v.description || "").slice(0, 260))}...</p>`;
+      }
+      const sections = ai.sections || [];
+      const takeaways = ai.takeaways || [];
+      let listHtml = "";
+      if (sections.length) {
+        listHtml = `
+          <div class="section-label">完整重點拆解（看完即掌握全片精華）</div>
+          <ul class="notes-list">
+            ${sections.map(s => `<li><span class="note-heading">${esc(s.heading)}</span>${esc(s.detail)}</li>`).join("")}
+          </ul>
+        `;
+      } else if (takeaways.length) {
+        listHtml = `
+          <div class="section-label">核心重點</div>
+          <ul class="notes-list">
+            ${takeaways.map(t => `<li>${esc(t)}</li>`).join("")}
+          </ul>
+        `;
+      }
+      const fwHtml = ai.takeaway_framework
+        ? `<div class="framework-box"><strong>🧠 帶走的新框架 / 啟發：</strong>${esc(ai.takeaway_framework)}</div>`
+        : "";
+      const whyHtml = ai.why_watch
+        ? `<div class="why-box"><strong>🧭 要不要點原片：</strong>${esc(ai.why_watch)}</div>`
+        : "";
+      return listHtml + fwHtml + whyHtml;
+    }
+
+    function render() {
+      renderControls();
+      const done = getDoneSet();
+      const list = VIDEOS.filter(v => {
+        if (selectedCat !== "全部" && v.category !== selectedCat) return false;
+        if (selectedLang !== "all" && v.lang !== selectedLang) return false;
+        if (hideDone && done.has(v.video_id)) return false;
+        if (onlyMust && !(v.ai && (v.ai.verdict || "").includes("必看"))) return false;
+        return true;
+      });
+      document.getElementById("count").textContent = list.length;
+      const grid = document.getElementById("grid");
+      if (!list.length) {
+        grid.innerHTML = '<div class="empty">這批都看完了！關掉網頁去忙更有價值的事吧。</div>';
+        return;
+      }
+      grid.innerHTML = list.map(v => {
+        const isDone = done.has(v.video_id);
+        const isExpanded = expandedSet.has(v.video_id);
+        const ai = v.ai;
+        const isMust = ai && (ai.verdict || "").includes("必看");
+        const langLabel = v.lang === "zh" ? "中文" : (v.lang === "en" ? "英文" : "");
+        const stars = ai && ai.score ? `<span class="score">${"★".repeat(ai.score)}${'☆'.repeat(5 - ai.score)}</span>` : "";
+        const oneLiner = ai && ai.one_liner ? `<div class="one-liner">💡 ${esc(ai.one_liner)}</div>` : "";
+        return `
+          <article class="card ${isMust ? 'must-card' : ''} ${isDone ? 'done' : ''}">
+            <div class="top-row">
+              <span class="badge badge-cat">${esc(v.category)}</span>
+              ${langLabel ? `<span class="badge badge-lang">${langLabel}</span>` : ""}
+              ${verdictBadge(ai)}
+              ${stars}
+              <span>${esc(v.channel)}</span>
+              <span>· ${esc(v.published_date)}</span>
+              <span>· ${(v.views || 0).toLocaleString()} 次觀看</span>
+            </div>
+            <a class="title" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.title)}</a>
+            ${oneLiner}
+            <div class="${isExpanded ? '' : 'collapsed-body'}">
+              ${renderNotes(ai, v)}
+            </div>
+            <div class="actions">
+              <button class="btn" onclick="toggleExpand('${v.video_id}')">${isExpanded ? '▲ 收合完整筆記' : '▼ 展開完整筆記'}</button>
+              <a class="btn btn-primary" href="${esc(v.url)}" target="_blank" rel="noopener">看原片 ↗</a>
+              <button class="btn" onclick="toggleDone('${v.video_id}')">${isDone ? '↺ 恢復未讀' : '✓ 已讀 / 收掉'}</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
