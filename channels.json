@@ -2,7 +2,7 @@
   "settings": {
     "default_days": 7,
     "max_per_channel": 2,
-    "max_display_videos": 15,
+    "max_display_videos": 20,
     "github_repo": "stanmanho/youtube-curator",
     "skip_shorts": true,
     "exclude_title_keywords": [
@@ -52,8 +52,8 @@
       "en-US",
       "en-GB"
     ],
-    "max_fresh_videos": 8,
-    "max_evergreen_visible": 7,
+    "max_fresh_videos": 10,
+    "max_evergreen_visible": 10,
     "max_evergreen_pool": 120
   },
   "channels": [

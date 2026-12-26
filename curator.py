@@ -447,8 +447,8 @@ def render_html(videos: list[dict[str, Any]] | None = None) -> Path:
     cfg = load_config()
     settings = cfg.get("settings", {})
     github_repo = settings.get("github_repo", "stanmanho/youtube-curator")
-    max_fresh = int(settings.get("max_fresh_videos", 8))
-    max_evergreen_visible = int(settings.get("max_evergreen_visible", 7))
+    max_fresh = int(settings.get("max_fresh_videos", 10))
+    max_evergreen_visible = int(settings.get("max_evergreen_visible", 10))
     exclude_kw = [k.lower() for k in settings.get("exclude_title_keywords", [])]
     track_map = get_channel_track_map(cfg)
 
