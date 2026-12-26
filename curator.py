@@ -123,12 +123,14 @@ def merge_evergreen_pool(
     incoming: list[dict[str, Any]],
     cfg: dict[str, Any],
     excluded_ids: set[str] | None = None,
+    seen_ids: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     settings = cfg.get("settings", {})
-    max_pool = int(settings.get("max_evergreen_pool", 60))
+    max_pool = int(settings.get("max_evergreen_pool", 120))
     exclude_kw = [k.lower() for k in settings.get("exclude_title_keywords", [])]
     track_map = get_channel_track_map(cfg)
     excl = excluded_ids or set()
+    seen = seen_ids or set()
 
     by_id: dict[str, dict[str, Any]] = {}
     for v in load_evergreen_pool():
@@ -137,7 +139,7 @@ def merge_evergreen_pool(
 
     for v in incoming:
         vid = v.get("video_id")
-        if not vid:
+        if not vid or vid in seen:
             continue
         if resolve_video_track(v, track_map) != "evergreen":
             continue
@@ -147,7 +149,7 @@ def merge_evergreen_pool(
 
     cleaned: list[dict[str, Any]] = []
     for vid, v in by_id.items():
-        if vid in excl:
+        if vid in excl or vid in seen:
             continue
         if resolve_video_track(v, track_map) != "evergreen":
             continue
